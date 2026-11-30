@@ -1383,6 +1383,32 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .hs-chan{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .hs-phong{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:16px}
 .hs-p{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+/* Bản đồ phòng ở (Cư trú) */
+.ct-chu{display:flex;gap:6px 16px;flex-wrap:wrap;padding:0 16px 10px;font-size:12.5px;color:var(--ink-2)}
+.ct-chu span{white-space:nowrap}
+.ct-chu i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+.ct-chu i.net{background:transparent;border:1.5px dashed var(--ink-3)}
+.ct-bd-khung{display:grid;grid-template-columns:minmax(0,1fr) 330px;border-top:1px solid var(--line)}
+#ctBanDo{height:580px;width:100%;background:#1c2a22;position:relative;z-index:0;isolation:isolate}
+.ct-bd-tt{border-left:1px solid var(--line);padding:14px 16px;overflow:auto;max-height:580px;background:var(--card)}
+.ct-bd-tt h4{margin:0 0 4px;font-size:18px}
+.ct-bd-tt .ct-dong{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.ct-bd-tt .hs-thanh-day{margin:10px 0 4px}
+.ct-ng{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.ct-ng li{border-bottom:1px solid var(--line)}
+.ct-ng button{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;text-align:left;background:none;border:0;padding:8px 2px;cursor:pointer;color:inherit;font:inherit}
+.ct-ng button:hover,.ct-ng button:focus-visible{background:var(--paper);outline:none}
+.ct-ng small{display:block;color:var(--ink-3);font-size:12px}
+.ct-nut{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ct-tong{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13px;margin-top:10px}
+.ct-tong b{text-align:right}
+#ctNgoaiBd{padding:10px 16px 14px;border-top:1px solid var(--line)}
+#ctNgoaiBd:empty{display:none}
+#ctNgoaiBd .ct-chip{display:inline-flex;margin:4px 6px 0 0}
+.leaflet-tooltip.ct-nhan{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:11px;padding:0;text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000}
+.leaflet-tooltip.ct-nhan:before{display:none}
+#ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan{display:none}
+@media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
 .hs-p.qua{border-color:var(--clay);box-shadow:inset 3px 0 0 var(--clay)}
 .hs-p.ngung{opacity:.55}
 .hs-p .dau{display:flex;gap:8px;align-items:baseline}
@@ -2443,7 +2469,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
       <div id="ctLoi"></div>
       <div class="the" style="margin-bottom:16px">
         <div class="hs-the-dau">
-          <div><h3>Sơ đồ phòng ở</h3><div class="hs-phu">Chọn một phòng để xem danh sách cư trú</div></div>
+          <div><h3>Bản đồ phòng ở</h3><div class="hs-phu">Bấm vào một phòng trên bản đồ để xem thông tin cư trú</div></div>
           <div class="hs-the-cong">
             <select class="o" id="ctDoi" style="width:auto"></select>
             <input class="o" id="ctQ" placeholder="Tìm phòng, khu, tên người" style="width:190px">
@@ -2451,7 +2477,12 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
             <span class="vi tap" id="ctSoPhong"></span>
           </div>
         </div>
-        <div class="hs-phong" id="ctPhong"></div>
+        <div class="ct-chu" id="ctChuGiai"></div>
+        <div class="ct-bd-khung">
+          <div id="ctBanDo" role="region" aria-label="Bản đồ phòng ở"></div>
+          <aside class="ct-bd-tt" id="ctTtPhong" aria-live="polite"></aside>
+        </div>
+        <div id="ctNgoaiBd"></div>
       </div>
       <div class="the" id="ctXepLai" style="margin-bottom:16px;display:none"></div>
       <div class="the" id="ctChoDuyet" style="margin-bottom:16px;display:none"></div>
@@ -3798,7 +3829,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 401;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 402;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -17330,9 +17361,166 @@ function hsInThe(ds) {
 /* =====================================================================
    2. CƯ TRÚ & PHÒNG Ở
    ===================================================================== */
+/* =====================================================================
+   BẢN ĐỒ PHÒNG Ở — hình phòng (ban_do_phong.geojson, mã m = MA_PHONG: Đ2-A1, NMCB-A01) ghép số liệu hsCuTru.
+   Leaflet dùng chung napLeaflet() với bản đồ lô. Bấm phòng -> khung thông tin bên phải.
+   ===================================================================== */
+var _ct = { map: null, lop: null, hinh: null, chon: '', ds: [], coLoc: false, suaP: false, khoaKhung: '' };
+var CT_MAU = { o: '#3fae5a', day: '#e9b949', qua: '#e5533d', trong: '#a7b0ab', ngung: '#6f7773' };
+var CT_LOAI = { DAY_PHONG: 'Dãy nhà', NHA_GO: 'Nhà gỗ', DAT_THUE: 'Đất cho thuê', NHA_KHAC: 'Nhà khác' };
+function ctNapHinh() {
+  if (_ct.hinh) return Promise.resolve(_ct.hinh);
+  return fetch('ban_do_phong.geojson?v=1').then(function (r) {
+    if (!r.ok) throw new Error('Không tải được hình phòng ở (' + r.status + ').');
+    return r.json();
+  }).then(function (g) { _ct.hinh = g; return g; });
+}
+function ctTrangThai(p) {
+  var n = p.o.length;
+  if (!p.hoat) return { k: 'ngung', nhan: ['tap', 'Ngừng dùng'] };
+  if (p.sucChua && n > p.sucChua) return { k: 'qua', nhan: ['canh', 'Vượt sức chứa'] };
+  if (!n) return { k: 'trong', nhan: ['tap', 'Phòng trống'] };
+  if (p.sucChua && n / p.sucChua >= 0.8) return { k: 'day', nhan: ['ok', 'Gần đầy'] };
+  return { k: 'o', nhan: ['ok', 'Đang ở'] };
+}
+function ctTheoMa() { var m = {}; (_hs.cuTru ? _hs.cuTru.phong : []).forEach(function (p) { m[p.ma] = p; }); return m; }
+function ctKieu(f) {
+  var pr = f.properties, chon = _ct.chon && (pr.m ? pr.m === _ct.chon : '#' + pr.t === _ct.chon);
+  if (pr.l !== 'PHONG') {
+    return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1, opacity: pr.l === 'DAY_PHONG' ? 0.55 : 0.85,
+             fill: pr.l !== 'DAY_PHONG', fillColor: '#ffffff', fillOpacity: 0.08, dashArray: pr.l === 'DAT_THUE' ? '4 4' : null };
+  }
+  var p = _ct.theoMa[pr.m];
+  if (!p) return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1.2, opacity: 0.85, dashArray: '3 3', fillColor: '#ffffff', fillOpacity: 0.06 };
+  var mo = _ct.coLoc && !_ct.khop[p.ma];
+  return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1, opacity: mo ? 0.35 : 0.9,
+           fillColor: CT_MAU[ctTrangThai(p).k], fillOpacity: mo ? 0.12 : 0.68 };
+}
+function ctTaoBanDo() {
+  _ct.map = L.map('ctBanDo', { preferCanvas: false, zoomControl: true, maxZoom: 21 });
+  var veTinh = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { maxZoom: 21, maxNativeZoom: 18, attribution: 'Ảnh vệ tinh © Esri' });   // vùng này Esri không có ảnh mức 19+ (trả ô xám)
+  var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap' });
+  veTinh.addTo(_ct.map);
+  L.control.layers({ 'Vệ tinh': veTinh, 'Bản đồ': osm }, null, { position: 'topright' }).addTo(_ct.map);
+  L.control.scale({ imperial: false }).addTo(_ct.map);
+  _ct.map.setView([13.19, 104.62], 17);
+  var anNhan = function () { $('ctBanDo').classList.toggle('ct-an-nhan', _ct.map.getZoom() < 19); };
+  _ct.map.on('zoomend', anNhan); anNhan();
+  // Khung nằm trong popup / tab ẩn: đổi cỡ (lúc hiện ra) thì tính lại kích thước bản đồ
+  if (window.ResizeObserver) new ResizeObserver(function () { if (_ct.map) { _ct.map.invalidateSize(); ctKhungCho(); } }).observe($('ctBanDo'));
+}
+/** Đặt khung nhìn đang chờ — chỉ khi khung bản đồ đã hiện (cỡ > 0), không thì Leaflet phóng to tối đa. */
+function ctKhungCho() {
+  var b = _ct.choKhung, el = $('ctBanDo');
+  if (!b || !_ct.map || !el.clientWidth || !el.clientHeight) return;
+  _ct.choKhung = null;
+  _ct.map.invalidateSize();
+  _ct.map.fitBounds(b, { padding: [24, 24], maxZoom: 19 });
+}
+function ctVeBanDo(ds, coLoc, suaP) {
+  _ct.ds = ds; _ct.coLoc = coLoc; _ct.suaP = suaP;
+  $('ctChuGiai').innerHTML = [['o', 'Đang ở'], ['day', 'Gần đầy (≥ 80%)'], ['qua', 'Vượt sức chứa'], ['trong', 'Phòng trống']].map(function (x) {
+    return '<span><i style="background:' + CT_MAU[x[0]] + '"></i>' + x[1] + '</span>';
+  }).join('') + '<span><i class="net"></i>Có trên bản đồ, chưa khai trên hệ thống</span>';
+  Promise.all([napLeaflet(), ctNapHinh()]).then(ctVeLop).catch(function (e) {
+    $('ctTtPhong').innerHTML = '<div class="rong">' + thoat(e.message) + '</div>';
+  });
+}
+function ctVeLop() {
+  if (!_ct.map) ctTaoBanDo();
+  _ct.theoMa = ctTheoMa(); _ct.khop = {};
+  _ct.ds.forEach(function (p) { _ct.khop[p.ma] = 1; });
+  if (_ct.lop) _ct.lop.remove();
+  var doiSel = $('ctDoi').value, coHinh = {};
+  _ct.lop = L.geoJSON(_ct.hinh, {
+    style: ctKieu,
+    onEachFeature: function (f, ly) {
+      var pr = f.properties;
+      if (pr.m) coHinh[pr.m] = 1;
+      if (pr.l === 'PHONG') ly.bindTooltip(thoat(pr.t), { permanent: true, direction: 'center', className: 'ct-nhan' });
+      else if (pr.l !== 'DAY_PHONG') ly.bindTooltip(thoat(pr.t), { className: 'bd-tip', sticky: true });
+      if (pr.l !== 'DAY_PHONG') ly.on('click', function () { ctChon(pr.m || '#' + pr.t); });
+    }
+  }).addTo(_ct.map);
+  // Khung nhìn: theo kết quả lọc -> theo đội -> cả khu. Chỉ đổi khung khi bộ lọc đổi (vẽ lại sau khi lưu không nhảy bản đồ)
+  var chonF = function (fn) { return _ct.hinh.features.filter(fn); };
+  var fs = _ct.coLoc ? chonF(function (f) { return f.properties.m && _ct.khop[f.properties.m]; }) : [];
+  if (!fs.length && doiSel) fs = chonF(function (f) { return f.properties.d === doiSel; });
+  // Các khu có phòng đang khai (Đ2, NMCB…): nút đến nhanh từng khu; xem tất cả đội thì mở khu nhiều phòng nhất
+  var demKhu = {};
+  _ct.hinh.features.forEach(function (f) { if (f.properties.m && _ct.theoMa[f.properties.m]) demKhu[f.properties.d] = (demKhu[f.properties.d] || 0) + 1; });
+  var khu = Object.keys(demKhu).sort(function (a, b) { return demKhu[b] - demKhu[a]; });
+  if (!fs.length && khu.length) fs = chonF(function (f) { return f.properties.d === khu[0]; });
+  if (!fs.length) fs = _ct.hinh.features;
+  $('ctChuGiai').innerHTML += khu.length > 1 ? '<span style="margin-left:auto">Đến khu: ' + khu.map(function (k) {
+    return '<button class="btn nho" type="button" data-ct-khu="' + thoat(k) + '" style="margin-left:4px">' + thoat(tenDoiNgan(k)) + '</button>';
+  }).join('') + '</span>' : '';
+  var khoa = doiSel + '|' + hsV('ctQ') + '|' + $('ctQuaTai').checked;
+  if (khoa !== _ct.khoaKhung && fs.length) {
+    _ct.khoaKhung = khoa;
+    _ct.choKhung = L.geoJSON({ type: 'FeatureCollection', features: fs }).getBounds();
+    setTimeout(ctKhungCho, 60);
+  }
+  if (_ct.coLoc && _ct.ds.length === 1 && coHinh[_ct.ds[0].ma]) _ct.chon = _ct.ds[0].ma;
+  // Phòng đang dùng nhưng chưa có hình trên bản đồ
+  var ngoai = _ct.ds.filter(function (p) { return p.hoat && !coHinh[p.ma]; });
+  $('ctNgoaiBd').innerHTML = ngoai.length ? '<div class="hs-phu" style="margin-bottom:2px">Phòng chưa có trên bản đồ (' + ngoai.length + ') — bấm để xem</div>' +
+    ngoai.map(function (p) {
+      var t = ctTrangThai(p);
+      return '<button class="btn nho ct-chip" type="button" data-ct-chon="' + thoat(p.ma) + '"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:' + CT_MAU[t.k] + '"></i>' +
+        thoat(p.ten) + ' <span class="hs-phu" style="margin-left:4px">' + thoat(tenDoiNgan(p.doi)) + ' · ' + p.o.length + '/' + (p.sucChua || '?') + '</span></button>';
+    }).join('') : '';
+  ctVeTt();
+}
+function ctChon(ma) { _ct.chon = ma; if (_ct.lop) _ct.lop.setStyle(ctKieu); ctVeTt(); }
+function ctVeTt() {
+  var el = $('ctTtPhong'), ma = _ct.chon;
+  if (!ma) {
+    var dem = { o: 0, day: 0, qua: 0, trong: 0, ngung: 0 };
+    _ct.ds.forEach(function (p) { dem[ctTrangThai(p).k]++; });
+    el.innerHTML = '<h4 style="font-size:15px">Chọn một phòng</h4><div class="hs-phu">Bấm vào ô phòng trên bản đồ. Phóng to để thấy số phòng.</div>' +
+      '<div class="ct-tong">' + [['o', 'Đang ở'], ['day', 'Gần đầy'], ['qua', 'Vượt sức chứa'], ['trong', 'Phòng trống']].map(function (x) {
+        return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:' + CT_MAU[x[0]] + '"></i>' + x[1] + '</span><b>' + dem[x[0]] + '</b>';
+      }).join('') + '</div>';
+    return;
+  }
+  if (ma.charAt(0) === '#') {   // nhà / đất không phải phòng ở
+    var f = (_ct.hinh.features.filter(function (x) { return '#' + x.properties.t === ma; })[0] || {}).properties || {};
+    el.innerHTML = '<h4>' + thoat(f.t || ma.slice(1)) + '</h4><div class="ct-dong"><span class="vi tap">' + thoat(CT_LOAI[f.l] || 'Công trình') + '</span><span class="hs-phu">' + thoat(tenDoiNgan(f.d || '')) + '</span></div>' +
+      '<div class="hs-phu">Không phải phòng ở — không có danh sách cư trú.</div><div class="ct-nut"><button class="btn nho" type="button" data-ct-bo>Bỏ chọn</button></div>';
+    return;
+  }
+  var p = _ct.theoMa[ma];
+  if (!p) {
+    var g = (_ct.hinh.features.filter(function (x) { return x.properties.m === ma; })[0] || {}).properties || {};
+    el.innerHTML = '<h4>Phòng ' + thoat(g.t || ma) + '</h4><div class="ct-dong"><span class="vi tap">Chưa khai trên hệ thống</span><span class="hs-phu">' + thoat(tenDoiNgan(g.d || '')) + '</span></div>' +
+      '<div class="hs-phu">Phòng có trên bản đồ nhưng chưa có trong danh sách phòng ở, nên chưa xếp người vào được.</div>' +
+      '<div class="ct-nut">' + (hsCo('cuTru', 'THEM') ? '<button class="btn chinh nho" type="button" data-ct-khai="' + thoat(ma) + '">Khai phòng này</button>' : '') +
+      '<button class="btn nho" type="button" data-ct-bo>Bỏ chọn</button></div>';
+    return;
+  }
+  var t = ctTrangThai(p), n = p.o.length, pt = p.sucChua ? Math.min(100, n / p.sucChua * 100) : 0;
+  var ng = p.o.slice().sort(function (a, b) { return (b.chuPhong - a.chuPhong) || (a.loai === b.loai ? 0 : (a.loai === 'NS' ? -1 : 1)) || (a.ten < b.ten ? -1 : 1); });
+  el.innerHTML = '<h4>Phòng ' + thoat(p.ten) + '</h4>' +
+    '<div class="ct-dong"><span class="vi ' + t.nhan[0] + '">' + t.nhan[1] + '</span><span class="hs-phu">' + thoat(tenDoiNgan(p.doi) + (p.khu ? ' · ' + p.khu : '')) + '</span></div>' +
+    '<div class="hs-thanh-day"><span style="width:' + pt + '%"></span></div>' +
+    '<div class="hs-phu"><b style="color:var(--ink)">' + n + '</b> người / ' + (p.sucChua || '?') + ' chỗ' +
+    (n ? ' · ' + p.o.filter(function (x) { return x.loai === 'NS'; }).length + ' lao động, ' + p.o.filter(function (x) { return x.loai !== 'NS'; }).length + ' gia thuộc' : '') + '</div>' +
+    (p.ghiChu ? '<div class="hs-phu" style="margin-top:6px">' + thoat(p.ghiChu) + '</div>' : '') +
+    (ng.length ? '<ul class="ct-ng">' + ng.map(function (x) {
+      return '<li><button type="button" data-ct-nguoi="' + x.loai + '|' + thoat(x.id) + '"><span><b>' + thoat(x.ten) + '</b><small>' +
+        (x.loai === 'NS' ? 'Lao động' + (x.maCn ? ' · ' + thoat(x.maCn) : '') : 'Gia thuộc' + (x.quanHe ? ' · ' + thoat(x.quanHe) : '')) +
+        (x.tu ? ' · ở từ ' + thoat(hsNgay(x.tu)) : '') + '</small></span>' + (x.chuPhong ? '<span class="vi ok">Chủ phòng</span>' : '<span class="hs-phu">›</span>') + '</button></li>';
+    }).join('') + '</ul>' : '<div class="rong" style="padding:14px 0">Phòng đang trống.</div>') +
+    '<div class="ct-nut"><button class="btn nho" type="button" data-ct-xem="' + thoat(p.ma) + '">Xem hồ sơ trong phòng</button>' +
+    (_ct.suaP ? '<button class="btn nho" type="button" data-ct-phong="' + thoat(p.ma) + '">Sửa phòng</button>' : '') +
+    '<button class="btn nho" type="button" data-ct-bo>Bỏ chọn</button></div>';
+}
+
 function taiCuTru() {
   baoLoi('ctLoi', '');
-  if (!_hs.cuTru) { $('kpisCt').innerHTML = skKpis(6); $('ctPhong').innerHTML = '<div class="skeleton" style="height:120px"></div>'; }
+  if (!_hs.cuTru) { $('kpisCt').innerHTML = skKpis(6); $('ctTtPhong').innerHTML = '<div class="skeleton" style="height:120px"></div>'; }
   var doiSel = $('ctDoi');
   if (S.toanCongTy && !doiSel.options.length) doiSel.innerHTML = '<option value="">Tất cả đội</option>' + hsDsDoi().map(function (d) { return '<option value="' + thoat(d) + '">' + thoat(tenDoiNgan(d)) + '</option>'; }).join('');
   doiSel.style.display = S.toanCongTy ? '' : 'none';
@@ -17356,15 +17544,7 @@ function veCuTru() {
     if (!q) return true;
     return (p.ma + ' ' + p.khu + ' ' + p.o.map(function (n) { return n.ten + ' ' + n.maCn; }).join(' ')).toUpperCase().indexOf(q) > -1;
   });
-  $('ctPhong').innerHTML = ds.length ? ds.map(function (p) {
-    var n = p.o.length, qua = p.sucChua && n > p.sucChua, pt = p.sucChua ? Math.min(100, n / p.sucChua * 100) : 0;
-    var nhan = !p.hoat ? ['tap', 'Ngừng dùng'] : (qua ? ['canh', 'Vượt sức chứa'] : (n ? ['ok', 'Đang sử dụng'] : ['tap', 'Phòng trống']));
-    return '<div class="hs-p' + (qua ? ' qua' : '') + (p.hoat ? '' : ' ngung') + '" role="button" tabindex="0" data-ct-xem="' + thoat(p.ma) + '">' +
-      '<div class="dau-p"><b>' + thoat(p.ten) + '</b></div><p>' + thoat(tenDoiNgan(p.doi) + (p.khu ? ' · ' + p.khu : '')) + '</p>' +
-      '<span class="vi ' + nhan[0] + '">' + nhan[1] + '</span><div class="hs-thanh-day"><span style="width:' + pt + '%"></span></div>' +
-      '<small>' + n + ' người / ' + (p.sucChua || '?') + ' chỗ · Xem hồ sơ →</small>' +
-      (suaP ? '<button class="sua-p" type="button" title="Sửa phòng" data-ct-phong="' + thoat(p.ma) + '">✎</button>' : '') + '</div>';
-  }).join('') : '<div class="rong">' + (d.phong.length ? 'Không có phòng khớp bộ lọc.' : 'Chưa khai phòng ở nào' + (hsCo('cuTru', 'THEM') ? ' — bấm "+ Thêm phòng".' : '.')) + '</div>';
+  ctVeBanDo(ds, !!(q || quaTai), suaP);
   // Chờ duyệt chuyển phòng
   var cd = d.choDuyet;
   var dx = d.daXuLy || [], tenTtCp = { DA_DUYET: ['ok', 'Đã chấp nhận'], TU_CHOI: ['tap', 'Đã từ chối'] };
@@ -17406,6 +17586,22 @@ $('ctXuat').onclick = function () {
   }));
 };
 $('pCuTru').addEventListener('click', function (ev) {
+  var bd = ev.target.closest('[data-ct-chon],[data-ct-bo],[data-ct-khai],[data-ct-khu]');
+  if (bd) {
+    if (bd.dataset.ctKhu) {
+      _ct.choKhung = L.geoJSON({ type: 'FeatureCollection', features: _ct.hinh.features.filter(function (f) { return f.properties.d === bd.dataset.ctKhu; }) }).getBounds();
+      ctKhungCho();
+    } else if (bd.dataset.ctChon) ctChon(bd.dataset.ctChon);
+    else if (bd.hasAttribute('data-ct-bo')) ctChon('');
+    else {
+      var g = (_ct.hinh.features.filter(function (x) { return x.properties.m === bd.dataset.ctKhai; })[0] || {}).properties || {};
+      hsFormPhong(null);
+      if ($('hsFTen')) $('hsFTen').value = g.t || '';
+      if ($('hsFDoi') && g.d) $('hsFDoi').value = g.d;
+      if ($('hsFKhu') && g.y) $('hsFKhu').value = 'Dãy ' + g.y;
+    }
+    return;
+  }
   var el = ev.target.closest('[data-ct-nguoi],[data-ct-phong],[data-ct-duyet]');
   if (!el) {
     // Bấm thẻ phòng: sang Hồ sơ & thẻ, lọc đúng phòng
