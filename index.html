@@ -3840,7 +3840,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 406;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 407;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -16686,6 +16686,23 @@ function hsNapDoi(id, ds) {
   if (o.value !== cu) o.value = '';
   o.style.display = ds && ds.length > 1 ? '' : 'none';
 }
+/** Một dòng trong danh sách hồ sơ (dùng ở trang Hồ sơ & thẻ và popup hồ sơ trong phòng). */
+function hsDongHtml(r) {
+    var ten = r.tenThat || r.ten, khacTen = r.tenThat && r.tenThat.toUpperCase() !== r.ten.toUpperCase();
+    var nhan = (r.loai === 'NS' ? '<span class="vi ok">Lao động</span>' : '<span class="vi nuoc">Gia thuộc</span>') + (r.chuPhong ? '<span class="vi nuoc">Chủ phòng</span>' : '') +
+      (r.thieuGiayTo ? '<span class="vi canh">Thiếu giấy tờ</span>' : '') + (r.hoat ? '' : '<span class="vi tap">' + thoat(HS_TT_NS[r.trangThai] || r.trangThai) + '</span>') +
+      (r.trangThai === 'CHO_XAC_NHAN' ? '<span class="vi canh">Chờ xác nhận</span>' : '') + (r.trongCong ? '<span class="vi ok">Trong cổng</span>' : '');
+    var diem = r.danhGia === undefined ? '' : '<div class="hs-diem cot"><small>Kỹ năng <b>' + (r.loai === 'GT' ? 'Không áp dụng' : (r.danhGia && r.danhGia.kyNang ? r.danhGia.kyNang + '/5' : 'Chưa đánh giá')) + '</b></small>' +
+      '<small>Kỷ luật <b>' + (r.loai === 'GT' ? 'Không áp dụng' : (r.danhGia && r.danhGia.yThuc ? r.danhGia.yThuc + '/5' : 'Chưa đánh giá')) + '</b></small>' +
+      (r.kyLuatMo ? '<span class="vi canh">Có mục theo dõi</span>' : '') + '</div>';
+    return '<li class="hs-dong" data-hs="' + r.loai + '|' + thoat(r.id) + '">' +
+      '<div class="hs-dong-ten">' + hsAnhHtml(r.anh.CHAN_DUNG, ten) + '<div><b>' + thoat(ten) + '</b><small>' + thoat(r.maCn || (r.loai === 'GT' ? r.id : 'Chưa có mã CN')) + ' · ' + thoat(r.doi || '') + '</small>' +
+        (khacTen ? '<small>Tên hồ sơ: ' + thoat(r.ten) + '</small>' : '') + (r.loai === 'GT' && r.chuHo ? '<small>' + thoat(r.quanHe || '') + ' của ' + thoat(r.chuHo.ten) + '</small>' : '') + '<div class="hs-nhan">' + nhan + '</div></div></div>' +
+      '<div class="cot"><b>' + thoat(tenDoiNgan(r.doi || '')) + '</b><small>' + thoat(r.to || r.toCu || 'Chưa có tổ') + ' · ' + (r.phong ? 'Phòng ' + thoat(r.phong.replace(/^[^-]*-/, '')) : 'Chưa bố trí phòng') + '</small>' +
+        '<small>' + (r.phanCay ? 'Phần cây ' + thoat(r.phanCay) : (r.khuVuc ? thoat(r.khuVuc) : 'Chưa cập nhật khu vực')) + '</small></div>' +
+      '<div class="cot"><b>' + thoat(r.sdt || 'Chưa có điện thoại') + '</b><small>Nhóm máu: ' + thoat(r.nhomMau || 'Chưa xác định') + '</small></div>' +
+      (diem || '<div></div>') + '<div class="hs-mo" aria-hidden="true">›</div></li>';
+}
 function veHoSo() {
   var d = _hs.ds, q = d.tq;
   hsNapDoi('hsDoi', d.dsDoi);
@@ -16701,22 +16718,7 @@ function veHoSo() {
   $('hsThemGt').style.display = hsCo('hoSo', 'THEM') ? '' : 'none';
   $('hsThemNs').style.display = coQuyen('nhanSu', 'THEM') ? '' : 'none';
   $('hsNhap').style.display = S.laAdmin ? '' : 'none';
-  $('bangHs').innerHTML = d.rows.length ? d.rows.map(function (r) {
-    var ten = r.tenThat || r.ten, khacTen = r.tenThat && r.tenThat.toUpperCase() !== r.ten.toUpperCase();
-    var nhan = (r.loai === 'NS' ? '<span class="vi ok">Lao động</span>' : '<span class="vi nuoc">Gia thuộc</span>') + (r.chuPhong ? '<span class="vi nuoc">Chủ phòng</span>' : '') +
-      (r.thieuGiayTo ? '<span class="vi canh">Thiếu giấy tờ</span>' : '') + (r.hoat ? '' : '<span class="vi tap">' + thoat(HS_TT_NS[r.trangThai] || r.trangThai) + '</span>') +
-      (r.trangThai === 'CHO_XAC_NHAN' ? '<span class="vi canh">Chờ xác nhận</span>' : '') + (r.trongCong ? '<span class="vi ok">Trong cổng</span>' : '');
-    var diem = r.danhGia === undefined ? '' : '<div class="hs-diem cot"><small>Kỹ năng <b>' + (r.loai === 'GT' ? 'Không áp dụng' : (r.danhGia && r.danhGia.kyNang ? r.danhGia.kyNang + '/5' : 'Chưa đánh giá')) + '</b></small>' +
-      '<small>Kỷ luật <b>' + (r.loai === 'GT' ? 'Không áp dụng' : (r.danhGia && r.danhGia.yThuc ? r.danhGia.yThuc + '/5' : 'Chưa đánh giá')) + '</b></small>' +
-      (r.kyLuatMo ? '<span class="vi canh">Có mục theo dõi</span>' : '') + '</div>';
-    return '<li class="hs-dong" data-hs="' + r.loai + '|' + thoat(r.id) + '">' +
-      '<div class="hs-dong-ten">' + hsAnhHtml(r.anh.CHAN_DUNG, ten) + '<div><b>' + thoat(ten) + '</b><small>' + thoat(r.maCn || (r.loai === 'GT' ? r.id : 'Chưa có mã CN')) + ' · ' + thoat(r.doi || '') + '</small>' +
-        (khacTen ? '<small>Tên hồ sơ: ' + thoat(r.ten) + '</small>' : '') + (r.loai === 'GT' && r.chuHo ? '<small>' + thoat(r.quanHe || '') + ' của ' + thoat(r.chuHo.ten) + '</small>' : '') + '<div class="hs-nhan">' + nhan + '</div></div></div>' +
-      '<div class="cot"><b>' + thoat(tenDoiNgan(r.doi || '')) + '</b><small>' + thoat(r.to || r.toCu || 'Chưa có tổ') + ' · ' + (r.phong ? 'Phòng ' + thoat(r.phong.replace(/^[^-]*-/, '')) : 'Chưa bố trí phòng') + '</small>' +
-        '<small>' + (r.phanCay ? 'Phần cây ' + thoat(r.phanCay) : (r.khuVuc ? thoat(r.khuVuc) : 'Chưa cập nhật khu vực')) + '</small></div>' +
-      '<div class="cot"><b>' + thoat(r.sdt || 'Chưa có điện thoại') + '</b><small>Nhóm máu: ' + thoat(r.nhomMau || 'Chưa xác định') + '</small></div>' +
-      (diem || '<div></div>') + '<div class="hs-mo" aria-hidden="true">›</div></li>';
-  }).join('') : '<li class="rong" style="padding:32px;text-align:center">Chưa tìm thấy hồ sơ. Thử tên không dấu, số giấy tờ hoặc bỏ bớt bộ lọc.</li>';
+  $('bangHs').innerHTML = d.rows.length ? d.rows.map(hsDongHtml).join('') : '<li class="rong" style="padding:32px;text-align:center">Chưa tìm thấy hồ sơ. Thử tên không dấu, số giấy tờ hoặc bỏ bớt bộ lọc.</li>';
   var dau = (d.trang - 1) * d.moiTrang + 1;
   $('hsTrang').innerHTML = '<span>' + (d.tong.tatCa ? 'Hiển thị ' + dau + '–' + Math.min(d.trang * d.moiTrang, d.tong.tatCa) : '0 kết quả') + '</span>' +
     '<span><button class="btn nho" id="hsTruoc" type="button"' + (d.trang <= 1 ? ' disabled' : '') + '>←</button>Trang ' + d.trang + ' / ' + d.soTrang +
@@ -17615,6 +17617,19 @@ function ctVeLop() {
     }).join('') : '';
   ctVeTt();
 }
+/** Popup danh sách hồ sơ của một phòng (không rời trang Cư trú). */
+function ctPopupPhong(ma) {
+  var p = _ct.theoMa && _ct.theoMa[ma], ten = p ? p.ten : ma.replace(/^[^-]*-/, '');
+  hsMo('Hồ sơ phòng ' + ten + (p ? ' · ' + tenDoiNgan(p.doi) : ''), '<div id="ctPpLoi"></div><div class="hs-phu" id="ctPpTom" style="margin-bottom:8px"></div>' +
+    '<ul class="hs-ds" id="ctPpDs"><li style="padding:16px"><div class="skeleton" style="height:140px"></div></li></ul>');
+  goiAPI('hsDanhSach', hsP({ phong: ma, trang: 1, moiTrang: 100 })).then(function (d) {
+    if (!$('ctPpDs')) return;
+    $('ctPpTom').innerHTML = '<b>' + soVN(d.tong.tatCa, 0) + '</b> hồ sơ đang ở' + (p ? ' · sức chứa ' + (p.sucChua || '?') + ' chỗ' : '');
+    $('ctPpDs').innerHTML = d.rows.length ? d.rows.map(hsDongHtml).join('') : '<li class="rong" style="padding:24px;text-align:center">Phòng đang trống.</li>';
+    hsNapAnh($('ctPpDs'));
+    $('ctPpDs').onclick = function (ev) { var tr = ev.target.closest('[data-hs]'); if (tr) { var k = tr.dataset.hs.split('|'); moHoSo(k[0], k[1]); } };
+  }).catch(function (e) { if ($('ctPpLoi')) baoLoi('ctPpLoi', 'Không tải được hồ sơ: ' + e.message); });
+}
 function ctHinhCua(ma) { return _ct.hinh && _ct.hinh.features.filter(function (x) { return ma.charAt(0) === '#' ? '#' + x.properties.t === ma : x.properties.m === ma; })[0]; }
 function ctChon(ma) { _ct.chon = ma; if (_ct.lop) _ct.lop.setStyle(ctKieu); ctVeTt(); }
 function ctVeTt() {
@@ -17768,11 +17783,7 @@ $('pCuTru').addEventListener('click', function (ev) {
   if (!el) {
     // Bấm thẻ phòng: sang Hồ sơ & thẻ, lọc đúng phòng
     var the = ev.target.closest('[data-ct-xem]');
-    if (the) {
-      _hs.locPhong = the.dataset.ctXem;
-      $('hsQ').value = ''; ['hsLoai', 'hsDoi', 'hsTo', 'hsMau', 'hsLoc'].forEach(function (id) { $(id).value = ''; });
-      chuyenTab('hoSo');
-    }
+    if (the) ctPopupPhong(the.dataset.ctXem);   // popup hồ sơ trong phòng, không chuyển trang
     return;
   }
   if (el.dataset.ctNguoi) { var k = el.dataset.ctNguoi.split('|'); moHoSo(k[0], k[1]); return; }
