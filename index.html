@@ -3877,7 +3877,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 412;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 413;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7482,6 +7482,17 @@ function napLeaflet() {
      đoạn cuối từ đường tới đích (đường nội bộ lô thường không có trên bản đồ) vẽ nét đứt; không tìm được thì vẽ đường thẳng.
    ===================================================================== */
 var _dv = { vt: null, theo: null, may: [], cho: [] };
+/* Máy không có GPS (laptop / máy bàn): trình duyệt chỉ đoán theo mạng -> sai số lớn. Khi đó lấy VĂN PHÒNG CÔNG TY làm điểm xuất phát.
+   Toạ độ gốc gần đúng (khu văn phòng CRCK2); mỗi máy lưu được điểm riêng (localStorage 'dvCongTy'). */
+var DV_CONG_TY_GOC = { lat: 13.2190, lng: 104.6440, ten: 'Văn phòng công ty' }, DV_SAI_SO_TOI_DA = 300;
+function dvCongTy() {
+  try { var v = JSON.parse(localStorage.getItem('dvCongTy') || 'null'); if (v && isFinite(v.lat) && isFinite(v.lng)) return { lat: +v.lat, lng: +v.lng, ten: v.ten || 'Vị trí đã lưu trên máy này' }; } catch (e) { /* bỏ qua */ }
+  return DV_CONG_TY_GOC;
+}
+function dvDungCongTy(lyDo, accMay) {
+  var c = dvCongTy();
+  _dv.vt = { lat: c.lat, lng: c.lng, acc: 10, tay: true, macDinh: true, lyDo: lyDo, accMay: accMay || 0, ten: c.ten };
+}
 var DV_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 function dvKc(a, b) {   // mét giữa 2 điểm {lat,lng}
   var R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r;
@@ -7504,13 +7515,23 @@ function dvBatDau(cb, loi) {
   if (_dv.vt) { cb(_dv.vt); return; }
   if (cb) _dv.cho.push([cb, loi]);
   if (_dv.theo !== null) return;
-  if (!navigator.geolocation) { dvLoiCho('Máy / trình duyệt này không hỗ trợ định vị.'); return; }
+  if (!navigator.geolocation) { dvDungCongTy('khongCo'); var c1 = _dv.cho; _dv.cho = []; c1.forEach(function (x) { x[0](_dv.vt); }); return; }
   _dv.theo = navigator.geolocation.watchPosition(function (p) {
-    _dv.vt = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.max(5, p.coords.accuracy || 0) };
+    var acc = Math.max(5, p.coords.accuracy || 0);
+    if (acc > DV_SAI_SO_TOI_DA) {
+      // Không có GPS thật: dừng theo dõi, lấy vị trí công ty (đã có điểm tự chọn thì giữ)
+      navigator.geolocation.clearWatch(_dv.theo); _dv.theo = null;
+      if (!_dv.vt || _dv.vt.macDinh) dvDungCongTy('saiSo', acc);
+    } else _dv.vt = { lat: p.coords.latitude, lng: p.coords.longitude, acc: acc };
     dvVeCham();
     var c = _dv.cho; _dv.cho = []; c.forEach(function (x) { x[0](_dv.vt); });
   }, function (e) {
     navigator.geolocation.clearWatch(_dv.theo); _dv.theo = null;
+    if (!_dv.vt && (e.code === 1 || e.code === 2 || e.code === 3)) {
+      dvDungCongTy(e.code === 1 ? 'chan' : 'khongCo'); dvVeCham();
+      var c0 = _dv.cho; _dv.cho = []; c0.forEach(function (x) { x[0](_dv.vt); });
+      return;
+    }
     dvLoiCho(e.code === 1 ? 'Chưa cho phép định vị — bật quyền Vị trí cho trang web trong trình duyệt rồi bấm lại.' :
              'Chưa lấy được vị trí (' + (e.code === 3 ? 'hết thời gian chờ GPS' : 'không có tín hiệu') + '). Ra chỗ thoáng rồi thử lại.');
   }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
@@ -7791,12 +7812,22 @@ function dvVeLai(x, map) {
     }).join('') + '</div>' : '<div>Đường thẳng <b>' + dvChuKc(dvKc(tu, dich)) + '</b></div>') +
     '<div class="hs-phu">' + thoat(t.noi) + (t.ds.length ? ' Nét đứt: đoạn đi thẳng tới đường / tới đích.' : '') + '</div>' + dvCanhBaoSaiSo() +
     '<div class="dv-hop-nut"><a class="btn nho chinh" href="' + gg + '" target="_blank" rel="noopener">Mở Google Maps</a>' +
-    '<button class="btn nho" type="button" data-dv-chon>Chọn điểm xuất phát</button></div>');
+    '<button class="btn nho" type="button" data-dv-chon>Chọn điểm xuất phát</button>' +
+    (_dv.vt && _dv.vt.tay && !_dv.vt.macDinh ? '<button class="btn nho" type="button" data-dv-luu title="Máy không có GPS sẽ xuất phát từ điểm này">Lưu làm vị trí công ty (máy này)</button>' : '') + '</div>');
+  var nl = el.querySelector('[data-dv-luu]');
+  if (nl) nl.onclick = function () {
+    try { localStorage.setItem('dvCongTy', JSON.stringify({ lat: tu.lat, lng: tu.lng, ten: 'Vị trí đã lưu trên máy này' })); nl.textContent = 'Đã lưu'; nl.disabled = true; }
+    catch (e) { nl.textContent = 'Không lưu được trên trình duyệt này'; }
+  };
   Array.prototype.forEach.call(el.querySelectorAll('[data-dv-tuyen]'), function (b) { b.onclick = function () { t.chon = +b.dataset.dvTuyen; dvVeLai(x, map); }; });
   el.querySelector('[data-dv-chon]').onclick = function () { dvChonDiem(x, function () { dvChiDuong(map, dich, t.ten); }); };
 }
 /** Laptop / máy không có GPS: trình duyệt đoán vị trí theo Wi-Fi / địa chỉ IP -> có khi lệch hàng chục km. */
 function dvCanhBaoSaiSo() {
+  if (_dv.vt && _dv.vt.macDinh) {
+    var ly = { saiSo: 'Máy này không có định vị chính xác (sai số ~' + dvChuKc(_dv.vt.accMay) + ')', chan: 'Chưa cho phép định vị', khongCo: 'Máy này không lấy được vị trí' }[_dv.vt.lyDo] || 'Không có vị trí chính xác';
+    return '<div class="dv-canh">' + ly + ' — đang lấy <b>' + thoat(_dv.vt.ten) + '</b> làm điểm xuất phát. Đang ở chỗ khác thì bấm <b>Chọn điểm xuất phát</b>.</div>';
+  }
   if (!_dv.vt || _dv.vt.tay || _dv.vt.acc <= 300) return '';
   return '<div class="dv-canh">Vị trí đang <b>đoán theo mạng</b> (sai số ~' + dvChuKc(_dv.vt.acc) + ') — máy này không có GPS. ' +
     'Dùng điện thoại, hoặc bấm <b>Chọn điểm xuất phát</b> rồi chạm lên bản đồ.</div>';
