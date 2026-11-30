@@ -3840,7 +3840,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 405;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 406;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -17533,7 +17533,7 @@ function ctKieu(f) {
   if (!p) return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1.2, opacity: 0.85, dashArray: '3 3', fillColor: '#ffffff', fillOpacity: 0.06 };
   // Lọc không làm mất màu phòng khác (vẫn so sánh được tình trạng cả dãy): phòng khớp lọc chỉ viền đậm hơn
   var khop = _ct.coLoc && _ct.khop[p.ma];
-  return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : (khop ? 2.5 : 1), opacity: chon || khop ? 1 : 0.75,
+  return { color: chon ? '#ffd400' : (khop ? '#00e5ff' : '#ffffff'), weight: chon || khop ? 3 : 1, opacity: chon || khop ? 1 : 0.75,
            fillColor: CT_MAU[ctTrangThai(p).k], fillOpacity: 0.68 };
 }
 function ctTaoBanDo() {
@@ -17563,7 +17563,8 @@ function ctVeBanDo(ds, coLoc, suaP) {
   _ct.ds = ds; _ct.coLoc = coLoc; _ct.suaP = suaP;
   $('ctChuGiai').innerHTML = [['o', 'Đang ở'], ['day', 'Gần đầy (≥ 80%)'], ['qua', 'Vượt sức chứa'], ['trong', 'Phòng trống']].map(function (x) {
     return '<span><i style="background:' + CT_MAU[x[0]] + '"></i>' + x[1] + '</span>';
-  }).join('') + '<span><i class="net"></i>Có trên bản đồ, chưa khai trên hệ thống</span>';
+  }).join('') + '<span><i class="net"></i>Có trên bản đồ, chưa khai trên hệ thống</span>' +
+    (coLoc ? '<span><i style="background:transparent;border:2.5px solid #00e5ff"></i>Phòng khớp tìm / lọc</span>' : '');
   Promise.all([napLeaflet(), ctNapHinh()]).then(ctVeLop).catch(function (e) {
     $('ctTtPhong').innerHTML = '<div class="rong">' + thoat(e.message) + '</div>';
   });
