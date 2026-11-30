@@ -1419,6 +1419,33 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .leaflet-tooltip.ct-nhan:before{display:none}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan{display:none}
 @media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
+/* Điện thoại: bộ lọc 2 cột, chú giải cuộn ngang, thông tin phòng là khung trượt đè đáy bản đồ (chạm tiêu đề để thu / mở) */
+@media (max-width:700px){
+  .ct-the-bd>.hs-the-dau{padding:12px;gap:8px}
+  .ct-the-bd>.hs-the-dau>div:first-child .hs-phu{display:none}
+  .ct-the-bd .hs-the-cong{display:grid !important;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .ct-the-bd .hs-the-cong>.o{width:100% !important;min-width:0;max-width:none}
+  .ct-the-bd #ctPhongChon,.ct-the-bd #ctQ{grid-column:1/-1}
+  .ct-the-bd .hs-the-cong>label{grid-column:1/2;font-size:12.5px}
+  .ct-the-bd .hs-the-cong>#ctSoPhong{justify-self:end}
+  .ct-chu{flex-wrap:nowrap;overflow-x:auto;padding:0 12px 8px;gap:12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .ct-chu::-webkit-scrollbar{display:none}
+  .ct-chu span[style*="margin-left:auto"]{margin-left:0 !important}
+  .ct-bd-khung{display:block;position:relative}
+  #ctBanDo{height:64vh;min-height:360px}
+  .ct-bd-tt{display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:650;max-height:50%;border:1px solid var(--line);border-radius:14px;
+            box-shadow:0 6px 24px rgba(0,0,0,.35);padding:12px 14px;overflow:auto}
+  .ct-bd-khung.co-chon .ct-bd-tt{display:block}
+  .ct-bd-khung.co-chon.thu .ct-bd-tt{max-height:46px;overflow:hidden}
+  .ct-bd-tt h4{font-size:16px;padding-right:26px;position:relative;cursor:pointer}
+  .ct-bd-tt h4::after{content:'\25BE';position:absolute;right:0;top:0;color:var(--ink-3);font-size:16px}
+  .ct-bd-khung.thu .ct-bd-tt h4::after{content:'\25B4'}
+  .ct-bd-khung.co-chon .leaflet-bottom.leaflet-left{bottom:calc(50% + 10px)}
+  .ct-bd-khung.co-chon.thu .leaflet-bottom.leaflet-left{bottom:60px}
+  .ct-nut .btn{flex:1 1 auto}
+  .dv-hop{max-width:calc(100vw - 60px)}
+  #ctNgoaiBd{padding:8px 12px 12px}
+}
 .hs-p.qua{border-color:var(--clay);box-shadow:inset 3px 0 0 var(--clay)}
 .hs-p.ngung{opacity:.55}
 .hs-p .dau{display:flex;gap:8px;align-items:baseline}
@@ -2474,10 +2501,8 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
         <div><div class="hs-eyebrow">Không gian sống</div><h1>Cư trú &amp; gia thuộc</h1><p>Quản lý phòng ở, nhân khẩu và sức chứa theo từng đơn vị.</p></div>
         <div class="hs-dau-nut"><button class="btn" id="ctXuat" type="button">Xuất cư trú</button><button class="btn" id="ctChuyen" type="button">Chuyển phòng ở</button><button class="btn chinh" id="ctThemPhong" type="button">+ Thêm phòng</button></div>
       </div>
-      <div class="hs-ghichu"><span aria-hidden="true">ⓘ</span><div>Chuyển phòng là <b>yêu cầu chờ duyệt</b>: người đó vẫn ở phòng cũ cho tới khi đội trưởng đội nhận / TCHC chấp nhận. Số người cùng phòng không tự động đồng nghĩa với quan hệ gia đình.</div></div>
-      <div class="kpis gian" id="kpisCt" style="--cot:6"></div>
       <div id="ctLoi"></div>
-      <div class="the" style="margin-bottom:16px">
+      <div class="the ct-the-bd" style="margin-bottom:16px">
         <div class="hs-the-dau">
           <div><h3>Bản đồ phòng ở</h3><div class="hs-phu">Bấm vào một phòng trên bản đồ để xem thông tin cư trú</div></div>
           <div class="hs-the-cong">
@@ -2496,8 +2521,10 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
         </div>
         <div id="ctNgoaiBd"></div>
       </div>
+      <div class="kpis gian" id="kpisCt" style="--cot:6"></div>
       <div class="the" id="ctXepLai" style="margin-bottom:16px;display:none"></div>
       <div class="the" id="ctChoDuyet" style="margin-bottom:16px;display:none"></div>
+      <div class="hs-ghichu"><span aria-hidden="true">ⓘ</span><div>Chuyển phòng là <b>yêu cầu chờ duyệt</b>: người đó vẫn ở phòng cũ cho tới khi đội trưởng đội nhận / TCHC chấp nhận. Số người cùng phòng không tự động đồng nghĩa với quan hệ gia đình.</div></div>
       <div class="the">
         <div class="hs-the-dau"><div><h3 id="ctTieuDeChua">Chưa bố trí phòng</h3><div class="hs-phu">Theo trường thông tin phòng ở</div></div></div>
         <div class="cuon"><table id="bangCtChua"></table></div>
@@ -3841,7 +3868,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 408;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 409;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -17662,9 +17689,10 @@ function ctPopupPhong(ma) {
   }).catch(function (e) { if ($('ctPpLoi')) baoLoi('ctPpLoi', 'Không tải được hồ sơ: ' + e.message); });
 }
 function ctHinhCua(ma) { return _ct.hinh && _ct.hinh.features.filter(function (x) { return ma.charAt(0) === '#' ? '#' + x.properties.t === ma : x.properties.m === ma; })[0]; }
-function ctChon(ma) { _ct.chon = ma; if (_ct.lop) _ct.lop.setStyle(ctKieu); ctVeTt(); }
+function ctChon(ma) { $('ctBanDo').parentNode.classList.remove('thu'); _ct.chon = ma; if (_ct.lop) _ct.lop.setStyle(ctKieu); ctVeTt(); }
 function ctVeTt() {
   var el = $('ctTtPhong'), ma = _ct.chon;
+  $('ctBanDo').parentNode.classList.toggle('co-chon', !!ma);   // điện thoại: khung trượt chỉ hiện khi đang chọn
   if (!ma) {
     var dem = { o: 0, day: 0, qua: 0, trong: 0, ngung: 0 };
     _ct.ds.forEach(function (p) { dem[ctTrangThai(p).k]++; });
@@ -17791,15 +17819,17 @@ $('ctXuat').onclick = function () {
   }));
 };
 $('pCuTru').addEventListener('click', function (ev) {
+  if (ev.target.closest('#ctTtPhong h4')) { $('ctBanDo').parentNode.classList.toggle('thu'); return; }   // thu / mở khung trượt (điện thoại)
   var bd = ev.target.closest('[data-ct-chon],[data-ct-bo],[data-ct-khai],[data-ct-khu],[data-ct-duong]');
   if (bd) {
     if (bd.dataset.ctDuong) {
+      $('ctBanDo').parentNode.classList.add('thu');   // điện thoại: thu khung thông tin để thấy đường đi
       var hf = ctHinhCua(bd.dataset.ctDuong), tp = _ct.theoMa[bd.dataset.ctDuong];
       if (hf) dvChiDuong(_ct.map, dvTam(hf.geometry), tp ? 'phòng ' + tp.ten + ' (' + tenDoiNgan(tp.doi) + ')' : hf.properties.t);
     } else if (bd.dataset.ctKhu) {
       _ct.choKhung = L.geoJSON({ type: 'FeatureCollection', features: _ct.hinh.features.filter(function (f) { return f.properties.d === bd.dataset.ctKhu; }) }).getBounds();
       ctKhungCho();
-    } else if (bd.dataset.ctChon) ctChon(bd.dataset.ctChon);
+    } else if (bd.dataset.ctChon) { ctChon(bd.dataset.ctChon); if (window.innerWidth <= 700) $('ctBanDo').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     else if (bd.hasAttribute('data-ct-bo')) ctChon('');
     else {
       var g = (_ct.hinh.features.filter(function (x) { return x.properties.m === bd.dataset.ctKhai; })[0] || {}).properties || {};
