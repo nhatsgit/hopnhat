@@ -2471,8 +2471,10 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
         <div class="hs-the-dau">
           <div><h3>Bản đồ phòng ở</h3><div class="hs-phu">Bấm vào một phòng trên bản đồ để xem thông tin cư trú</div></div>
           <div class="hs-the-cong">
-            <select class="o" id="ctDoi" style="width:auto"></select>
-            <input class="o" id="ctQ" placeholder="Tìm phòng, khu, tên người" style="width:190px">
+            <select class="o" id="ctDoi" style="width:auto" aria-label="Đội"></select>
+            <select class="o" id="ctDay" style="width:auto" aria-label="Dãy"><option value="">Tất cả dãy</option></select>
+            <select class="o" id="ctPhongChon" style="width:auto" aria-label="Phòng"><option value="">Tất cả phòng</option></select>
+            <input class="o" id="ctQ" placeholder="Tìm tên người, mã CN" style="width:170px">
             <label class="goi-y" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="ctQuaTai"> Chỉ phòng vượt sức chứa</label>
             <span class="vi tap" id="ctSoPhong"></span>
           </div>
@@ -3829,7 +3831,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 402;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 403;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -17383,6 +17385,12 @@ function ctTrangThai(p) {
   if (p.sucChua && n / p.sucChua >= 0.8) return { k: 'day', nhan: ['ok', 'Gần đầy'] };
   return { k: 'o', nhan: ['ok', 'Đang ở'] };
 }
+/** Dãy của phòng: chữ cái đầu của tên phòng (A1 -> A, NMCB A01 -> A); không có chữ thì "Khác". */
+function ctDayCua(p) { var m = /^[A-ZĐ]+/.exec(String(p.ten || '').toUpperCase().replace(/\s+/g, '')); return m ? m[0] : 'Khác'; }
+function ctDsDay(ds) {
+  var c = {}; ds.forEach(function (p) { if (p.hoat) c[ctDayCua(p)] = 1; });
+  return Object.keys(c).sort(function (a, b) { return a === 'Khác' ? 1 : b === 'Khác' ? -1 : a.length - b.length || a.localeCompare(b); });
+}
 function ctTheoMa() { var m = {}; (_hs.cuTru ? _hs.cuTru.phong : []).forEach(function (p) { m[p.ma] = p; }); return m; }
 function ctKieu(f) {
   var pr = f.properties, chon = _ct.chon && (pr.m ? pr.m === _ct.chon : '#' + pr.t === _ct.chon);
@@ -17456,7 +17464,7 @@ function ctVeLop() {
   $('ctChuGiai').innerHTML += khu.length > 1 ? '<span style="margin-left:auto">Đến khu: ' + khu.map(function (k) {
     return '<button class="btn nho" type="button" data-ct-khu="' + thoat(k) + '" style="margin-left:4px">' + thoat(tenDoiNgan(k)) + '</button>';
   }).join('') + '</span>' : '';
-  var khoa = doiSel + '|' + hsV('ctQ') + '|' + $('ctQuaTai').checked;
+  var khoa = doiSel + '|' + hsV('ctDay') + '|' + hsV('ctPhongChon') + '|' + hsV('ctQ') + '|' + $('ctQuaTai').checked;
   if (khoa !== _ct.khoaKhung && fs.length) {
     _ct.khoaKhung = khoa;
     _ct.choKhung = L.geoJSON({ type: 'FeatureCollection', features: fs }).getBounds();
@@ -17538,13 +17546,26 @@ function veCuTru() {
   $('ctSoPhong').textContent = t.phong + ' phòng';
   // Phòng: thẻ gọn, bấm để xem hồ sơ trong phòng
   var q = hsV('ctQ').toUpperCase(), quaTai = $('ctQuaTai').checked, suaP = hsCo('cuTru', 'SUA') || hsCo('cuTru', 'XOA');
+  // Lọc 3 cấp: Đội (tải lại theo đội) -> Dãy -> Phòng
+  var day = ctDsDay(d.phong), daySel = hsV('ctDay');
+  if (daySel && day.indexOf(daySel) < 0) daySel = '';
+  $('ctDay').innerHTML = '<option value="">Tất cả dãy</option>' + day.map(function (x) { return '<option value="' + thoat(x) + '"' + (x === daySel ? ' selected' : '') + '>Dãy ' + thoat(x) + '</option>'; }).join('');
+  var phSel = hsV('ctPhongChon'), dsPh = d.phong.filter(function (p) { return p.hoat && (!daySel || ctDayCua(p) === daySel); })
+    .sort(function (a, b) { return a.ten.localeCompare(b.ten, 'vi', { numeric: true }); });
+  if (phSel && !dsPh.some(function (p) { return p.ma === phSel; })) phSel = '';
+  $('ctPhongChon').innerHTML = '<option value="">' + (daySel ? 'Cả dãy ' + thoat(daySel) : 'Tất cả phòng') + ' (' + dsPh.length + ')</option>' + dsPh.map(function (p) {
+    return '<option value="' + thoat(p.ma) + '"' + (p.ma === phSel ? ' selected' : '') + '>' + thoat(p.ten) + ' · ' + p.o.length + '/' + (p.sucChua || '?') + '</option>';
+  }).join('');
   var ds = d.phong.filter(function (p) {
     if (!p.hoat) return false;   // phòng đã ngừng dùng không hiện trên sơ đồ
+    if (daySel && ctDayCua(p) !== daySel) return false;
+    if (phSel && p.ma !== phSel) return false;
     if (quaTai && !(p.sucChua && p.o.length > p.sucChua)) return false;
     if (!q) return true;
     return (p.ma + ' ' + p.khu + ' ' + p.o.map(function (n) { return n.ten + ' ' + n.maCn; }).join(' ')).toUpperCase().indexOf(q) > -1;
   });
-  ctVeBanDo(ds, !!(q || quaTai), suaP);
+  if (phSel) _ct.chon = phSel;
+  ctVeBanDo(ds, !!(q || quaTai || daySel || phSel), suaP);
   // Chờ duyệt chuyển phòng
   var cd = d.choDuyet;
   var dx = d.daXuLy || [], tenTtCp = { DA_DUYET: ['ok', 'Đã chấp nhận'], TU_CHOI: ['tap', 'Đã từ chối'] };
@@ -17574,7 +17595,9 @@ function veCuTru() {
       '<td style="text-align:right"><button class="btn nho" type="button" data-ct-nguoi="' + n.loai + '|' + thoat(n.id) + '">Mở hồ sơ</button></td></tr>';
   }).join('') : '<tr><td colspan="5"><div class="rong">Mọi người đều đã có phòng.</div></td></tr>') + '</tbody>';
 }
-$('ctDoi').onchange = function () { taiCuTru(); };
+$('ctDoi').onchange = function () { $('ctDay').value = ''; $('ctPhongChon').value = ''; _ct.chon = ''; taiCuTru(); };
+$('ctDay').onchange = function () { $('ctPhongChon').value = ''; _ct.chon = ''; if (_hs.cuTru) veCuTru(); };
+$('ctPhongChon').onchange = function () { if (!this.value) _ct.chon = ''; if (_hs.cuTru) veCuTru(); };
 $('ctQ').oninput = function () { if (_hs.cuTru) veCuTru(); };
 $('ctQuaTai').onchange = function () { if (_hs.cuTru) veCuTru(); };
 $('ctThemPhong').onclick = function () { hsFormPhong(null); };
