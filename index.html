@@ -3868,7 +3868,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 410;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 411;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -17577,10 +17577,17 @@ function ctTrangThai(p) {
   return { k: 'o', nhan: ['ok', 'Đang ở'] };
 }
 /** Dãy của phòng: chữ cái đầu của tên phòng (A1 -> A, NMCB A01 -> A); không có chữ thì "Khác". */
-function ctDayCua(p) { var m = /^[A-ZĐ]+/.exec(String(p.ten || '').toUpperCase().replace(/\s+/g, '')); return m ? m[0] : 'Khác'; }
+/** Dãy của phòng = ĐỘI + chữ cái đầu tên phòng ("Đ2|A", "NMCB|A") — các đội có thể trùng tên dãy. */
+function ctDayCua(p) { var m = /^[A-ZĐ]+/.exec(String(p.ten || '').toUpperCase().replace(/\s+/g, '')); return (p.doi || '') + '|' + (m ? m[0] : 'Khác'); }
+/** Tên hiển thị của dãy; nhieuDoi = danh sách có từ 2 đội trở lên thì ghi kèm đội. */
+function ctTenDay(k, nhieuDoi) { var x = k.split('|'); return 'Dãy ' + x[1] + (nhieuDoi ? ' (' + tenDoiNgan(x[0]) + ')' : ''); }
 function ctDsDay(ds) {
   var c = {}; ds.forEach(function (p) { if (p.hoat) c[ctDayCua(p)] = 1; });
-  return Object.keys(c).sort(function (a, b) { return a === 'Khác' ? 1 : b === 'Khác' ? -1 : a.length - b.length || a.localeCompare(b); });
+  return Object.keys(c).sort(function (a, b) {
+    var x = a.split('|'), y = b.split('|');
+    if (x[0] !== y[0]) return x[0].localeCompare(y[0], 'vi');
+    return x[1] === 'Khác' ? 1 : y[1] === 'Khác' ? -1 : x[1].length - y[1].length || x[1].localeCompare(y[1]);
+  });
 }
 function ctTheoMa() { var m = {}; (_hs.cuTru ? _hs.cuTru.phong : []).forEach(function (p) { m[p.ma] = p; }); return m; }
 function ctKieu(f) {
@@ -17763,11 +17770,17 @@ function veCuTru() {
   // Lọc 3 cấp: Đội (tải lại theo đội) -> Dãy -> Phòng
   var day = ctDsDay(d.phong), daySel = hsV('ctDay');
   if (daySel && day.indexOf(daySel) < 0) daySel = '';
-  $('ctDay').innerHTML = '<option value="">Tất cả dãy</option>' + day.map(function (x) { return '<option value="' + thoat(x) + '"' + (x === daySel ? ' selected' : '') + '>Dãy ' + thoat(x) + '</option>'; }).join('');
+  var nhieuDoi = {}; day.forEach(function (x) { nhieuDoi[x.split('|')[0]] = 1; }); nhieuDoi = Object.keys(nhieuDoi).length > 1;
+  // Nhiều đội: gom theo đội cho dễ chọn
+  var nhomDoi = {}; day.forEach(function (x) { var dv = x.split('|')[0]; (nhomDoi[dv] = nhomDoi[dv] || []).push(x); });
+  var opt = function (x) { return '<option value="' + thoat(x) + '"' + (x === daySel ? ' selected' : '') + '>' + thoat(ctTenDay(x, nhieuDoi)) + '</option>'; };
+  $('ctDay').innerHTML = '<option value="">Tất cả dãy</option>' + (nhieuDoi ? Object.keys(nhomDoi).map(function (dv) {
+    return '<optgroup label="' + thoat(tenDoiNgan(dv)) + '">' + nhomDoi[dv].map(opt).join('') + '</optgroup>';
+  }).join('') : day.map(opt).join(''));
   var phSel = hsV('ctPhongChon'), dsPh = d.phong.filter(function (p) { return p.hoat && (!daySel || ctDayCua(p) === daySel); })
     .sort(function (a, b) { return a.ten.localeCompare(b.ten, 'vi', { numeric: true }); });
   if (phSel && !dsPh.some(function (p) { return p.ma === phSel; })) phSel = '';
-  $('ctPhongChon').innerHTML = '<option value="">' + (daySel ? 'Cả dãy ' + thoat(daySel) : 'Tất cả phòng') + ' (' + dsPh.length + ')</option>' + dsPh.map(function (p) {
+  $('ctPhongChon').innerHTML = '<option value="">' + (daySel ? 'Cả ' + thoat(ctTenDay(daySel, nhieuDoi).replace(/^Dãy/, 'dãy')) : 'Tất cả phòng') + ' (' + dsPh.length + ')</option>' + dsPh.map(function (p) {
     return '<option value="' + thoat(p.ma) + '"' + (p.ma === phSel ? ' selected' : '') + '>' + thoat(p.ten) + ' · ' + p.o.length + '/' + (p.sucChua || '?') + '</option>';
   }).join('');
   var ds = d.phong.filter(function (p) {
