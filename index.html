@@ -3877,7 +3877,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 413;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 414;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7614,25 +7614,46 @@ function dvDungLuoi(hinh) {
     (o[i + ',' + j] = o[i + ',' + j] || []).push(id);
     return id;
   };
-  var canh = function (a, b) {
+  // Độ dễ đi của một đoạn: ranh lô THẲNG DÀI (đường lô trong lưới) dễ đi; ranh gấp khúc nhiều đoạn ngắn (bờ suối, mép rừng) khó đi.
+  // Mỗi đoạn ghi đoạn ranh gốc dài nhất đi qua nó + số lần ranh lô đi qua (2 = có lô hai bên = con đường giữa 2 lô).
+  var canh = function (a, b, goc) {
     if (a === b) return;
-    var k = a < b ? a + '_' + b : b + '_' + a; if (coCanh[k]) return; coCanh[k] = 1;
-    var w = Math.sqrt((X[a] - X[b]) * (X[a] - X[b]) + (Y[a] - Y[b]) * (Y[a] - Y[b]));
-    ke[a].push([b, w]); ke[b].push([a, w]);
+    var k = a < b ? a + '_' + b : b + '_' + a, e = coCanh[k];
+    if (!e) coCanh[k] = { a: a, b: b, goc: goc, lan: 1 };
+    else { e.lan++; if (goc > e.goc) e.goc = goc; }
   };
   var vong = function (r) {
-    var truoc = -1;
-    for (var k = 0; k < r.length; k++) {
-      var x1 = (r[k][0] - lo0) * kx, y1 = (r[k][1] - la0) * ky;
-      if (k === 0) { truoc = nut(x1, y1); continue; }
-      var x0 = (r[k - 1][0] - lo0) * kx, y0 = (r[k - 1][1] - la0) * ky;
-      var dai = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = Math.max(1, Math.ceil(dai / DV_BUOC));
-      for (var t = 1; t <= n; t++) { var id = nut(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n); canh(truoc, id); truoc = id; }
+    // Độ thẳng: gom các cạnh liên tiếp gần cùng hướng (lệch < 12°) thành 1 "đoạn thẳng"; mỗi cạnh mang độ dài đoạn thẳng chứa nó
+    var P = r.map(function (c) { return [(c[0] - lo0) * kx, (c[1] - la0) * ky]; }), m = P.length - 1;
+    if (m < 1) return;
+    var huong = [], dai = [];
+    for (var k = 0; k < m; k++) {
+      var dx = P[k + 1][0] - P[k][0], dy = P[k + 1][1] - P[k][1];
+      dai.push(Math.sqrt(dx * dx + dy * dy)); huong.push(Math.atan2(dy, dx));
+    }
+    var lech = function (a1, a2) { var d = Math.abs(a1 - a2) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+    var thang = new Array(m), dau = 0;
+    for (var k2 = 1; k2 <= m; k2++) {
+      if (k2 === m || (dai[k2] > 0.5 && dai[k2 - 1] > 0.5 && lech(huong[k2], huong[k2 - 1]) > 12 * Math.PI / 180)) {
+        var tong = 0; for (var q = dau; q < k2; q++) tong += dai[q];
+        for (var q2 = dau; q2 < k2; q2++) thang[q2] = tong;
+        dau = k2;
+      }
+    }
+    var truoc = nut(P[0][0], P[0][1]);
+    for (var k3 = 0; k3 < m; k3++) {
+      var x0 = P[k3][0], y0 = P[k3][1], x1 = P[k3 + 1][0], y1 = P[k3 + 1][1], n = Math.max(1, Math.ceil(dai[k3] / DV_BUOC));
+      for (var t = 1; t <= n; t++) { var id = nut(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n); canh(truoc, id, thang[k3]); truoc = id; }
     }
   };
   hinh.forEach(function (g) {
     var ds = g.type === 'MultiPolygon' ? g.coordinates : (g.type === 'Polygon' ? [g.coordinates] : []);
     ds.forEach(function (poly) { poly.forEach(vong); });
+  });
+  Object.keys(coCanh).forEach(function (k) {
+    var e = coCanh[k], w = Math.sqrt((X[e.a] - X[e.b]) * (X[e.a] - X[e.b]) + (Y[e.a] - Y[e.b]) * (Y[e.a] - Y[e.b]));
+    var m = (e.goc >= 120 ? 1 : e.goc >= 60 ? 1.4 : e.goc >= 30 ? 2.2 : 3) * (e.lan >= 2 ? 1 : 1.3);
+    ke[e.a].push([e.b, w, m]); ke[e.b].push([e.a, w, m]);
   });
   // Các khu lô cách nhau bởi đường lớn / suối / khu dân cư -> mạng bị đứt mảnh: nối mỗi cặp mảnh ở chỗ gần nhất (≤ 300 m), tính nặng ×1,5
   var n = X.length, manh = new Int32Array(n), sm = 0;
@@ -7658,7 +7679,7 @@ function dvDungLuoi(hinh) {
         }
       }
     }
-    Object.keys(tot2).forEach(function (kc) { var t2 = tot2[kc]; ke[t2[1]].push([t2[2], t2[0] * 1.5]); ke[t2[2]].push([t2[1], t2[0] * 1.5]); });
+    Object.keys(tot2).forEach(function (kc) { var t2 = tot2[kc]; ke[t2[1]].push([t2[2], t2[0], 1.6]); ke[t2[2]].push([t2[1], t2[0], 1.6]); });
   }
   return {
     X: X, Y: Y, ke: ke,
@@ -7697,7 +7718,7 @@ function dvDijkstra(L, s, t, phat) {
     if (u === t) break;
     var k = L.ke[u];
     for (var q = 0; q < k.length; q++) {
-      var v = k[q][0], nd = d[u] + k[q][1] * Math.max(phat[u] || 1, phat[v] || 1);
+      var v = k[q][0], nd = d[u] + k[q][1] * (k[q][2] || 1) * Math.max(phat[u] || 1, phat[v] || 1);
       if (nd < d[v]) { d[v] = nd; tr[v] = u; day([nd, v]); }
     }
   }
@@ -7712,16 +7733,21 @@ function dvKTuyen(L, s, t, k) {
   var phat = {}, ds = [], O = 40;
   var oCua = function (id) { return Math.floor(L.X[id] / O) + ',' + Math.floor(L.Y[id] / O); };
   var dai = function (p) { var d = 0; for (var i = 1; i < p.length; i++) d += Math.sqrt((L.X[p[i]] - L.X[p[i - 1]]) * (L.X[p[i]] - L.X[p[i - 1]]) + (L.Y[p[i]] - L.Y[p[i - 1]]) * (L.Y[p[i]] - L.Y[p[i - 1]])); return d; };
+  var kho = function (p) {   // độ dài quy đổi theo độ khó (đường xấu đi chậm hơn)
+    var d = 0;
+    for (var i = 1; i < p.length; i++) { var k = L.ke[p[i - 1]]; for (var q = 0; q < k.length; q++) if (k[q][0] === p[i]) { d += k[q][1] * (k[q][2] || 1); break; } }
+    return d;
+  };
   var dai0 = function (p) { var o = {}; p.forEach(function (id) { var x = Math.floor(L.X[id] / O), y = Math.floor(L.Y[id] / O); for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) o[(x + a) + ',' + (y + b)] = 1; }); return o; };
   for (var lan = 0; lan < 8 && ds.length < k; lan++) {
     var p = dvDijkstra(L, s, t, phat); if (!p) break;
-    var d = dai(p), vung = dai0(p);
+    var d = dai(p), qd = kho(p), vung = dai0(p);
     // phạt nút trong dải quanh tuyến (đầu / cuối tuyến không phạt để các tuyến vẫn chung điểm xuất phát, đích)
     for (var id = 0; id < L.X.length; id++) if (vung[oCua(id)] && id !== s && id !== t) phat[id] = (phat[id] || 1) * 2;
-    if (ds.length && d > ds[0].dai * 1.6) break;
+    if (ds.length && qd > ds[0].qd * 1.6) break;
     var trung = ds.some(function (r) { var c = 0; p.forEach(function (id) { if (r.vung[oCua(id)]) c++; }); return c / p.length > 0.65; });
     if (trung) continue;
-    ds.push({ p: p, dai: d, vung: vung });
+    ds.push({ p: p, dai: d, qd: qd, vung: vung });
   }
   return ds;
 }
@@ -7752,7 +7778,7 @@ function dvGhepLo(L, r, nD, dich) {
     var dai = cd + e.d + lo.dai + nD.d;
     if (dai >= goc.dai) return goc;
     return { pts: r.pts.slice(0, i + 1).concat(lo.p.map(function (id) { return L.ll(id); })), dai: dai,
-             tg: r.tg * (r.dai ? cd / r.dai : 0) + (e.d + lo.dai + nD.d) / DV_VLO, nguon: 'ghep' };
+             tg: r.tg * (r.dai ? cd / r.dai : 0) + (1.5 * (e.d + nD.d) + lo.qd) / DV_VLO, nguon: 'ghep' };
   }
   return goc;
 }
@@ -7771,9 +7797,9 @@ function dvChiDuong(map, dich, ten) {
       if (nD && nT) {
         var ds = dvKTuyen(L, nT.id, nD.id, 3).map(function (r) {
           var dai = r.dai + nT.d + nD.d;
-          return { pts: r.p.map(function (id) { return L.ll(id); }), dai: dai, tg: dai / DV_VLO, nguon: 'lo' };
+          return { pts: r.p.map(function (id) { return L.ll(id); }), dai: dai, tg: (r.qd + 1.5 * (nT.d + nD.d)) / DV_VLO, nguon: 'lo' };
         });
-        if (ds.length) { xong(ds, 'Theo đường lô (ranh lô trên bản đồ lô), tính ~25 km/h.'); return; }
+        if (ds.length) { xong(ds, 'Theo đường lô (ranh lô trên bản đồ lô), ưu tiên đường thẳng giữa các lô; ~25 km/h, đoạn gấp khúc tính chậm hơn.'); return; }
       }
       return dvOsrm(tu, dich).then(function (rs) {
         var ds = [], dau = {};
