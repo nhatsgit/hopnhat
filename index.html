@@ -1393,6 +1393,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .dv-hop{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:290px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .dv-hop .hs-phu{font-size:12px;margin-top:2px}
 .dv-hop-nut{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dv-canh{margin-top:6px;padding:6px 8px;border-radius:8px;background:#fff4e0;color:#7a4b00;font-size:12px}
 .dv-hop-nut:last-child{justify-content:flex-end}
 .dv-hop-nut a.btn{text-decoration:none}
 .ct-chu i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
@@ -3840,7 +3841,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 407;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 408;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7489,7 +7490,13 @@ function dvGanMap(map) {
     L.DomEvent.disableClickPropagation(d);
     d.firstChild.onclick = function (ev) {
       ev.preventDefault(); d.classList.add('dang');
-      dvBatDau(function (vt) { d.classList.remove('dang'); d.classList.add('bat'); dvMoKhung(x); map.setView([vt.lat, vt.lng], Math.max(map.getZoom(), 17)); },
+      if (_dv.vt && _dv.vt.tay) _dv.vt = null;   // đang dùng điểm tự chọn -> bật lại GPS
+      dvBatDau(function (vt) {
+        d.classList.remove('dang'); d.classList.add('bat'); dvMoKhung(x); map.setView([vt.lat, vt.lng], Math.max(map.getZoom(), vt.acc > 300 ? 13 : 17));
+        var cb = dvCanhBaoSaiSo();
+        if (cb) { dvHop(x, '<b>Vị trí của bạn</b>' + cb + '<div class="dv-hop-nut"><button class="btn nho" type="button" data-dv-chon>Chọn điểm xuất phát</button></div>');
+                  x.hop.getContainer().querySelector('[data-dv-chon]').onclick = function () { dvChonDiem(x); }; }
+      },
                function (tb) { d.classList.remove('dang'); dvHop(x, '<b>Định vị</b><div>' + thoat(tb) + '</div>'); });
       return false;
     };
@@ -7536,7 +7543,11 @@ function dvChiDuong(map, dich, ten) {
       L.circleMarker([dich.lat, dich.lng], { radius: 8, color: '#ffffff', weight: 2, fillColor: '#e5533d', fillOpacity: 1 }).addTo(x.duong).bindTooltip(thoat(ten), { className: 'bd-tip' });
       map.fitBounds(L.featureGroup(x.duong.getLayers()).getBounds().extend([tu.lat, tu.lng]), { padding: [40, 40], maxZoom: 18 });
       dvHop(x, '<b>Tới ' + thoat(ten) + '</b><div>' + (pts ? 'Đường đi khoảng <b>' + dvChuKc(kc) + '</b>' + (tg ? ' · ~' + Math.max(1, Math.round(tg / 60)) + ' phút đi xe' : '') : 'Đường thẳng <b>' + dvChuKc(thang) + '</b>') + '</div>' +
-        '<div class="hs-phu">' + thoat(noi) + '</div><div class="dv-hop-nut"><a class="btn nho chinh" href="' + gg + '" target="_blank" rel="noopener">Mở Google Maps</a></div>');
+        '<div class="hs-phu">' + thoat(noi) + '</div>' + dvCanhBaoSaiSo() +
+        '<div class="dv-hop-nut"><a class="btn nho chinh" href="' + gg + '" target="_blank" rel="noopener">Mở Google Maps</a>' +
+        '<button class="btn nho" type="button" data-dv-chon>Chọn điểm xuất phát</button></div>');
+      var nc = x.hop.getContainer().querySelector('[data-dv-chon]');
+      if (nc) nc.onclick = function () { dvChonDiem(x, function () { dvChiDuong(map, dich, ten); }); };
     };
     if (thang < 40) { ve(null, 0, 0, 'Bạn đang ở ngay gần đây (sai số GPS ~' + Math.round(vt.acc) + ' m).'); return; }
     dvHop(x, '<b>Chỉ đường tới ' + thoat(ten) + '</b><div class="hs-phu">Đang tìm đường…</div>');
@@ -7554,6 +7565,26 @@ function dvChiDuong(map, dich, ten) {
       ve(null, 0, 0, 'Không tìm được đường bộ (mất mạng hoặc khu này chưa có đường trên bản đồ) — vẽ đường thẳng.');
     });
   }, function (tb) { dvHop(x, '<b>Chỉ đường tới ' + thoat(ten) + '</b><div>' + thoat(tb) + '</div>'); });
+}
+/** Laptop / máy không có GPS: trình duyệt đoán vị trí theo Wi-Fi / địa chỉ IP -> có khi lệch hàng chục km. */
+function dvCanhBaoSaiSo() {
+  if (!_dv.vt || _dv.vt.tay || _dv.vt.acc <= 300) return '';
+  return '<div class="dv-canh">Vị trí đang <b>đoán theo mạng</b> (sai số ~' + dvChuKc(_dv.vt.acc) + ') — máy này không có GPS. ' +
+    'Dùng điện thoại, hoặc bấm <b>Chọn điểm xuất phát</b> rồi chạm lên bản đồ.</div>';
+}
+/** Chạm lên bản đồ để tự đặt điểm xuất phát (dừng theo dõi GPS cho tới khi tải lại trang / bấm nút định vị). */
+function dvChonDiem(x, xong) {
+  dvMoKhung(x);
+  dvHop(x, '<b>Chọn điểm xuất phát</b><div class="hs-phu">Chạm vào vị trí của bạn trên bản đồ.</div>');
+  x.map.getContainer().style.cursor = 'crosshair';
+  // Gắn sau cú bấm nút hiện tại (không thì chính cú bấm đó lọt xuống bản đồ, đặt sai điểm)
+  setTimeout(function () { x.map.once('click', function (e) {
+    x.map.getContainer().style.cursor = '';
+    if (_dv.theo !== null && navigator.geolocation) { navigator.geolocation.clearWatch(_dv.theo); _dv.theo = null; }
+    _dv.vt = { lat: e.latlng.lat, lng: e.latlng.lng, acc: 5, tay: true };
+    dvVeCham();
+    if (xong) xong();
+  }); }, 250);
 }
 /** Tâm (gần đúng) của một hình GeoJSON để làm đích. */
 function dvTam(geom) { var c = L.geoJSON({ type: 'Feature', properties: {}, geometry: geom }).getBounds().getCenter(); return { lat: c.lat, lng: c.lng }; }
