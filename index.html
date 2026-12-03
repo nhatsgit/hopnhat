@@ -3877,7 +3877,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 417;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 418;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -16876,7 +16876,12 @@ var HS_TEN_ANH = { CHAN_DUNG: 'Ảnh chân dung', CCCD_TRUOC: 'CCCD mặt trư�
 
 function hsP(them) { return Object.assign({ vaiTro: S.vaiTro, maDonVi: S.maDonVi, nguoi: S.hoTenDN || S.emailDN || '' }, them || {}); }
 function hsCo(ma, tt) { return !!(_hs.q && _hs.q[ma] && _hs.q[ma].indexOf(tt) > -1); }
-function hsDsDoi() { return (S.dsDoi || []).filter(function (d) { return /^Đ\d+$/.test(d); }); }
+// Đội + nhà máy (NMCB có phòng ở, hồ sơ cư trú riêng)
+function hsDsDoi() {
+  var ds = (S.dsDoi || []).filter(function (d) { return /^(Đ\d+|NMCB)$/.test(d); });
+  if (S.toanCongTy && ds.indexOf('NMCB') < 0) ds.push('NMCB');
+  return ds;
+}
 function hsTuoi(t) { return t === null || t === undefined ? '' : t + ' tuổi'; }
 function hsNgay(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s || ''); }
 function hsGio(s) { return String(s || '').slice(11, 16); }
