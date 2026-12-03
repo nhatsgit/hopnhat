@@ -1426,7 +1426,9 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 #ctNgoaiBd .ct-chip{display:inline-flex;margin:4px 6px 0 0}
 .leaflet-tooltip.ct-nhan{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:11px;padding:0;text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000}
 .leaflet-tooltip.ct-nhan:before{display:none}
+.leaflet-tooltip.ct-nhan.ct-nhan-ct{font-size:13px;color:#ffe08a}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan{display:none}
+#ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan.ct-nhan-ct{display:block}
 @media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
 /* Điện thoại: bộ lọc 2 cột, chú giải cuộn ngang, thông tin phòng là khung trượt đè đáy bản đồ (chạm tiêu đề để thu / mở) */
 @media (max-width:700px){
@@ -3877,7 +3879,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 418;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 419;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7484,7 +7486,7 @@ function napLeaflet() {
 var _dv = { vt: null, theo: null, may: [], cho: [] };
 /* Máy không có GPS (laptop / máy bàn): trình duyệt chỉ đoán theo mạng -> sai số lớn. Khi đó lấy VĂN PHÒNG CÔNG TY làm điểm xuất phát.
    Toạ độ gốc gần đúng (khu văn phòng CRCK2); mỗi máy lưu được điểm riêng (localStorage 'dvCongTy'). */
-var DV_CONG_TY_GOC = { lat: 13.2190, lng: 104.6440, ten: 'Văn phòng công ty' }, DV_SAI_SO_TOI_DA = 300;
+var DV_CONG_TY_GOC = { lat: 13.2280, lng: 104.6385, ten: 'Văn phòng công ty' }, DV_SAI_SO_TOI_DA = 300;
 function dvCongTy() {
   try { var v = JSON.parse(localStorage.getItem('dvCongTy') || 'null'); if (v && isFinite(v.lat) && isFinite(v.lng)) return { lat: +v.lat, lng: +v.lng, ten: v.ten || 'Vị trí đã lưu trên máy này' }; } catch (e) { /* bỏ qua */ }
   return DV_CONG_TY_GOC;
@@ -17824,10 +17826,10 @@ function hsInThe(ds) {
    ===================================================================== */
 var _ct = { map: null, lop: null, hinh: null, chon: '', ds: [], coLoc: false, suaP: false, khoaKhung: '' };
 var CT_MAU = { o: '#3fae5a', day: '#e9b949', qua: '#e5533d', trong: '#a7b0ab', ngung: '#6f7773' };
-var CT_LOAI = { DAY_PHONG: 'Dãy nhà', NHA_GO: 'Nhà gỗ', DAT_THUE: 'Đất cho thuê', NHA_KHAC: 'Nhà khác' };
+var CT_LOAI = { DAY_PHONG: 'Dãy nhà', NHA_GO: 'Nhà gỗ', DAT_THUE: 'Đất cho thuê', NHA_KHAC: 'Nhà khác', CONG_TY: 'Trụ sở công ty' };
 function ctNapHinh() {
   if (_ct.hinh) return Promise.resolve(_ct.hinh);
-  return fetch('ban_do_phong.geojson?v=2').then(function (r) {
+  return fetch('ban_do_phong.geojson?v=3').then(function (r) {
     if (!r.ok) throw new Error('Không tải được hình phòng ở (' + r.status + ').');
     return r.json();
   }).then(function (g) { _ct.hinh = g; return g; });
@@ -17856,6 +17858,7 @@ function ctDsDay(ds) {
 function ctTheoMa() { var m = {}; (_hs.cuTru ? _hs.cuTru.phong : []).forEach(function (p) { m[p.ma] = p; }); return m; }
 function ctKieu(f) {
   var pr = f.properties, chon = _ct.chon && (pr.m ? pr.m === _ct.chon : '#' + pr.t === _ct.chon);
+  if (pr.l === 'CONG_TY') return { color: chon ? '#ffd400' : '#ffb300', weight: chon ? 4 : 3, opacity: 1, fillColor: '#ffb300', fillOpacity: 0.08 };
   if (pr.l !== 'PHONG') {
     return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1, opacity: pr.l === 'DAY_PHONG' ? 0.55 : 0.85,
              fill: pr.l !== 'DAY_PHONG', fillColor: '#ffffff', fillOpacity: 0.08, dashArray: pr.l === 'DAT_THUE' ? '4 4' : null };
@@ -17912,6 +17915,7 @@ function ctVeLop() {
       var pr = f.properties;
       if (pr.m) coHinh[pr.m] = 1;
       if (pr.l === 'PHONG') ly.bindTooltip(thoat(pr.t), { permanent: true, direction: 'center', className: 'ct-nhan' });
+      else if (pr.l === 'CONG_TY') ly.bindTooltip(thoat(pr.t), { permanent: true, direction: 'center', className: 'ct-nhan ct-nhan-ct' });
       else if (pr.l !== 'DAY_PHONG') ly.bindTooltip(thoat(pr.t), { className: 'bd-tip', sticky: true });
       if (pr.l !== 'DAY_PHONG') ly.on('click', function () {
         ctChon(pr.m || '#' + pr.t);
@@ -17930,9 +17934,10 @@ function ctVeLop() {
   var khu = Object.keys(demKhu).sort(function (a, b) { return demKhu[b] - demKhu[a]; });
   if (!fs.length && khu.length) fs = chonF(function (f) { return f.properties.d === khu[0]; });
   if (!fs.length) fs = _ct.hinh.features;
-  $('ctChuGiai').innerHTML += khu.length > 1 ? '<span style="margin-left:auto">Đến khu: ' + khu.map(function (k) {
+  var coCt = _ct.hinh.features.some(function (f) { return f.properties.l === 'CONG_TY'; });
+  $('ctChuGiai').innerHTML += khu.length > 1 || coCt ? '<span style="margin-left:auto">Đến khu: ' + khu.map(function (k) {
     return '<button class="btn nho" type="button" data-ct-khu="' + thoat(k) + '" style="margin-left:4px">' + thoat(tenDoiNgan(k)) + '</button>';
-  }).join('') + '</span>' : '';
+  }).join('') + (coCt ? '<button class="btn nho" type="button" data-ct-khu="#CONG_TY" style="margin-left:4px">Công ty</button>' : '') + '</span>' : '';
   var khoa = doiSel + '|' + hsV('ctDay') + '|' + hsV('ctPhongChon') + '|' + hsV('ctQ') + '|' + $('ctQuaTai').checked;
   if (khoa !== _ct.khoaKhung && fs.length) {
     _ct.khoaKhung = khoa;
@@ -18113,7 +18118,9 @@ $('pCuTru').addEventListener('click', function (ev) {
       var hf = ctHinhCua(bd.dataset.ctDuong), tp = _ct.theoMa[bd.dataset.ctDuong];
       if (hf) dvChiDuong(_ct.map, dvTam(hf.geometry), tp ? 'phòng ' + tp.ten + ' (' + tenDoiNgan(tp.doi) + ')' : hf.properties.t);
     } else if (bd.dataset.ctKhu) {
-      _ct.choKhung = L.geoJSON({ type: 'FeatureCollection', features: _ct.hinh.features.filter(function (f) { return f.properties.d === bd.dataset.ctKhu; }) }).getBounds();
+      var kk = bd.dataset.ctKhu;
+      _ct.choKhung = L.geoJSON({ type: 'FeatureCollection', features: _ct.hinh.features.filter(function (f) { return kk === '#CONG_TY' ? f.properties.l === 'CONG_TY' : f.properties.d === kk; }) }).getBounds();
+      if (kk === '#CONG_TY') _ct.choKhung = _ct.choKhung.pad(0.6);
       ctKhungCho();
     } else if (bd.dataset.ctChon) { ctChon(bd.dataset.ctChon); if (window.innerWidth <= 700) $('ctBanDo').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     else if (bd.hasAttribute('data-ct-bo')) ctChon('');
