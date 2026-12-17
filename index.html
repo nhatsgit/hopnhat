@@ -3925,7 +3925,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 442;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 443;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7635,8 +7635,8 @@ function dvNapLuoi() {
   if (_dv.luoi !== undefined) return Promise.resolve(_dv.luoi);
   if (_dv.napLuoi) return _dv.napLuoi;
   // + đường nội bộ trụ sở công ty (user vẽ trên ảnh, duong_tru_so.geojson) — ghép vào lưới như đường tốt
-  var duong = fetch('duong_tru_so.geojson?v=2').then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (g) { return g ? g.features.map(function (f) { return f.geometry.coordinates; }) : []; }).catch(function () { return []; });
+  var duong = fetch('duong_tru_so.geojson?v=3').then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (g) { return g ? g.features.map(function (f) { var c = f.geometry.coordinates; c.hs = f.properties && f.properties.hs; return c; }) : []; }).catch(function () { return []; });
   _dv.napLuoi = Promise.all([goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, luoi: 1 }).then(function (d) { return (d && d.luoi) || []; })
     .catch(function () { return []; }), duong]).then(function (kq) {
       var hinh = kq[0];
@@ -7668,10 +7668,10 @@ function dvDungLuoi(hinh, duong) {
   };
   // Độ dễ đi của một đoạn: ranh lô THẲNG DÀI (đường lô trong lưới) dễ đi; ranh gấp khúc nhiều đoạn ngắn (bờ suối, mép rừng) khó đi.
   // Mỗi đoạn ghi đoạn ranh gốc dài nhất đi qua nó + số lần ranh lô đi qua (2 = có lô hai bên = con đường giữa 2 lô).
-  var canh = function (a, b, goc) {
+  var canh = function (a, b, goc, hs) {   // hs: hệ số chậm đặt tay (đường ven hồ trụ sở…)
     if (a === b) return;
     var k = a < b ? a + '_' + b : b + '_' + a, e = coCanh[k];
-    if (!e) coCanh[k] = { a: a, b: b, goc: goc, lan: 1 };
+    if (!e) coCanh[k] = { a: a, b: b, goc: goc, lan: 1, hs: hs };
     else { e.lan++; if (goc > e.goc) e.goc = goc; }
   };
   var vong = function (r) {
@@ -7706,12 +7706,12 @@ function dvDungLuoi(hinh, duong) {
     var P = c.map(function (p) { return [(p[0] - lo0) * kx, (p[1] - la0) * ky]; }), truoc = nut(P[0][0], P[0][1], 4);
     for (var k = 0; k + 1 < P.length; k++) {
       var x0 = P[k][0], y0 = P[k][1], x1 = P[k + 1][0], y1 = P[k + 1][1], n = Math.max(1, Math.ceil(Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) / 5));
-      for (var t = 1; t <= n; t++) { var id = nut(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n, 4); canh(truoc, id, 999); canh(truoc, id, 999); truoc = id; }
+      for (var t = 1; t <= n; t++) { var id = nut(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n, 4); canh(truoc, id, 999, c.hs); canh(truoc, id, 999, c.hs); truoc = id; }
     }
   });
   Object.keys(coCanh).forEach(function (k) {
     var e = coCanh[k], w = Math.sqrt((X[e.a] - X[e.b]) * (X[e.a] - X[e.b]) + (Y[e.a] - Y[e.b]) * (Y[e.a] - Y[e.b]));
-    var m = (e.goc >= 120 ? 1 : e.goc >= 60 ? 1.4 : e.goc >= 30 ? 2.2 : 3) * (e.lan >= 2 ? 1 : 1.3);
+    var m = e.hs || (e.goc >= 120 ? 1 : e.goc >= 60 ? 1.4 : e.goc >= 30 ? 2.2 : 3) * (e.lan >= 2 ? 1 : 1.3);
     ke[e.a].push([e.b, w, m]); ke[e.b].push([e.a, w, m]);
   });
   // Các khu lô cách nhau bởi đường lớn / suối / khu dân cư -> mạng bị đứt mảnh: nối mỗi cặp mảnh ở chỗ gần nhất (≤ 300 m), tính nặng ×1,5
