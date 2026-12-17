@@ -3925,7 +3925,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 441;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 442;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7635,7 +7635,7 @@ function dvNapLuoi() {
   if (_dv.luoi !== undefined) return Promise.resolve(_dv.luoi);
   if (_dv.napLuoi) return _dv.napLuoi;
   // + đường nội bộ trụ sở công ty (user vẽ trên ảnh, duong_tru_so.geojson) — ghép vào lưới như đường tốt
-  var duong = fetch('duong_tru_so.geojson?v=1').then(function (r) { return r.ok ? r.json() : null; })
+  var duong = fetch('duong_tru_so.geojson?v=2').then(function (r) { return r.ok ? r.json() : null; })
     .then(function (g) { return g ? g.features.map(function (f) { return f.geometry.coordinates; }) : []; }).catch(function () { return []; });
   _dv.napLuoi = Promise.all([goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, luoi: 1 }).then(function (d) { return (d && d.luoi) || []; })
     .catch(function () { return []; }), duong]).then(function (kq) {
@@ -7655,8 +7655,8 @@ function dvDungLuoi(hinh, duong) {
   la0 /= n0; lo0 /= n0;
   var kx = 111320 * Math.cos(la0 * Math.PI / 180), ky = 110540;
   var X = [], Y = [], ke = [], o = {}, coCanh = {};
-  var nut = function (x, y) {
-    var i = Math.floor(x / DV_O), j = Math.floor(y / DV_O), tot = -1, kt = DV_O * DV_O;
+  var nut = function (x, y, r) {   // r: bán kính gộp (m), mặc định DV_O; đường nội bộ dùng nhỏ để các lối đi sát nhau không dính
+    var i = Math.floor(x / DV_O), j = Math.floor(y / DV_O), tot = -1, kt = (r || DV_O) * (r || DV_O);
     for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
       var l = o[(i + a) + ',' + (j + b)]; if (!l) continue;
       for (var q = 0; q < l.length; q++) { var dx = X[l[q]] - x, dy = Y[l[q]] - y, d = dx * dx + dy * dy; if (d <= kt) { kt = d; tot = l[q]; } }
@@ -7703,10 +7703,10 @@ function dvDungLuoi(hinh, duong) {
     ds.forEach(function (poly) { poly.forEach(vong); });
   });
   (duong || []).forEach(function (c) {   // đường nội bộ (trụ sở): đường tốt, coi như có lô hai bên
-    var P = c.map(function (p) { return [(p[0] - lo0) * kx, (p[1] - la0) * ky]; }), truoc = nut(P[0][0], P[0][1]);
+    var P = c.map(function (p) { return [(p[0] - lo0) * kx, (p[1] - la0) * ky]; }), truoc = nut(P[0][0], P[0][1], 4);
     for (var k = 0; k + 1 < P.length; k++) {
-      var x0 = P[k][0], y0 = P[k][1], x1 = P[k + 1][0], y1 = P[k + 1][1], n = Math.max(1, Math.ceil(Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) / DV_BUOC));
-      for (var t = 1; t <= n; t++) { var id = nut(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n); canh(truoc, id, 999); canh(truoc, id, 999); truoc = id; }
+      var x0 = P[k][0], y0 = P[k][1], x1 = P[k + 1][0], y1 = P[k + 1][1], n = Math.max(1, Math.ceil(Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) / 5));
+      for (var t = 1; t <= n; t++) { var id = nut(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n, 4); canh(truoc, id, 999); canh(truoc, id, 999); truoc = id; }
     }
   });
   Object.keys(coCanh).forEach(function (k) {
