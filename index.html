@@ -3913,7 +3913,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 428;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 429;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7924,7 +7924,7 @@ var KH_NGAN = { X3T: 'Xưởng 3T', X6T: 'Xưởng 6T', LUONG_6T: '', KHO_CRCK2:
                 LO_DOT: 'Lò đốt', NHA_7: '7?', KHO_SON: '', TRUOC_KHO: 'Trước kho', BAI_NL_1: 'Bãi NL', BAI_NL_2: 'Bãi NL', BU6T: 'Bãi ủ 6T' };
 function khNapHinh() {
   if (_kh.hinh) return Promise.resolve(_kh.hinh);
-  return fetch('kho_nha_may.geojson?v=5').then(function (r) { if (!r.ok) throw new Error('Không tải được hình kho (' + r.status + ').'); return r.json(); })
+  return fetch('kho_nha_may.geojson?v=6').then(function (r) { if (!r.ok) throw new Error('Không tải được hình kho (' + r.status + ').'); return r.json(); })
     .then(function (g) { _kh.hinh = g; return g; });
 }
 function khKieu(f) {
@@ -7955,7 +7955,7 @@ function taiBanDoKho() {
         onEachFeature: function (f, ly) {
           var p = f.properties;
           if (p.l === 'O' || p.l === 'LOI' || p.l === 'CUA') return;   // ô lô / lối đi / cửa: chỉ vẽ, không nhãn, không bấm
-          var nhanK = p.l === 'DOAN' ? p.k + ' · ' + (p.lo || 0) : (p.n !== undefined ? p.n : (KH_NGAN[p.k] !== undefined ? KH_NGAN[p.k] : p.t));
+          var nhanK = p.l === 'DOAN' ? (p.n || p.k) + ' · ' + (p.lo || 0) : (p.n !== undefined ? p.n : (KH_NGAN[p.k] !== undefined ? KH_NGAN[p.k] : p.t));
           if (nhanK) ly.bindTooltip(thoat(nhanK), { permanent: true, direction: p.l === 'XUONG' || p.k === 'KHO_BHCK_2' ? 'top' : 'center', className: 'ct-nhan' + (p.l === 'DOAN' ? '' : ' ct-nhan-ct') });
           ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); khChon(p.k); });
         }
@@ -7972,12 +7972,14 @@ function khChon(k) { _kh.chon = k; if (_kh.lop) _kh.lop.setStyle(khKieu); khVeTt
 function khVeTt() {
   var el = $('khTt'), fs = _kh.hinh.features, f = fs.filter(function (x) { return x.properties.k === _kh.chon; })[0];
   $('khBanDo').parentNode.classList.toggle('co-chon', !!f);   // điện thoại: khung trượt chỉ hiện khi đang chọn
-  var doan = fs.filter(function (x) { return x.properties.l === 'DOAN'; }).map(function (x) { return x.properties; });
+  var doan = fs.filter(function (x) { return x.properties.l === 'DOAN' && !x.properties.kho; }).map(function (x) { return x.properties; });
+  var bh = fs.filter(function (x) { return x.properties.l === 'DOAN' && x.properties.kho === 'BHCK'; }).map(function (x) { return x.properties; });
+  var tongBh = bh.reduce(function (a, p) { return a + (p.lo || 0); }, 0);
   var tongKho = doan.reduce(function (a, p) { return a + (p.lo || 0); }, 0);
   var dongLo = function (n) { return '<b>' + soVN(n, 0) + '</b> lô ≈ <b>' + soVN(n * KH_TAN_LO, 1) + '</b> tấn'; };
   if (!f) {
     var khac = fs.filter(function (x) { return x.properties.l !== 'DOAN' && x.properties.lo !== undefined; }).map(function (x) { return x.properties; });
-    el.innerHTML = '<h4 style="font-size:15px">Tồn theo sổ kho</h4><div class="ct-tong"><span>Kho mủ CR (6 đoạn)</span><b>' + soVN(tongKho, 0) + ' lô</b>' +
+    el.innerHTML = '<h4 style="font-size:15px">Tồn theo sổ kho</h4><div class="ct-tong"><span>Kho mủ CR (6 đoạn)</span><b>' + soVN(tongKho, 0) + ' lô</b>' + (bh.length ? '<span>Kho mủ BHCK (cả mái che)</span><b>' + soVN(tongBh, 0) + ' lô</b>' : '') +
       khac.map(function (p) { return '<span>' + thoat(p.t) + '</span><b>' + soVN(p.lo, 0) + ' lô</b>'; }).join('') + '</div>' +
       ((_kh.hinh.chuaRo || []).length ? '<div class="hs-phu" style="margin-top:10px">Chưa rõ nằm ở nhà nào:</div><div class="ct-tong">' + _kh.hinh.chuaRo.map(function (p) {
         return '<span>' + thoat(p.t) + '</span><b>' + soVN(p.lo, 0) + ' lô</b>'; }).join('') + '</div>' : '') +
@@ -7990,6 +7992,11 @@ function khVeTt() {
       var d = doan.filter(function (x) { return x.k === m; })[0] || {}; return '<span>Đoạn ' + m + '</span><b>' + soVN(d.lo || 0, 0) + ' / ' + soVN(d.cho || 0, 0) + ' chỗ</b>';
     }).join('') + '</div><div class="hs-phu" style="margin-top:8px">Vẽ đúng lưới sơ đồ kho: 33 hàng × (6 cột A + lối đi 2 cột + 6 cột B); ô xanh = có lô, ô viền = chỗ trống. ' +
       'A1/B1 sát cửa chính trước (phía Bắc) · dãy A nửa Đông, 2 cửa phụ (vàng) mở ra mái che trước kho · A/B Đông–Tây cần bên kho xác nhận.</div>';
+  } else if ((p.k === 'KHO_BHCK' || p.k === 'MAI_CHE_BHCK') && bh.length) {
+    h += '<div style="margin-top:10px">' + dongLo(tongBh) + '</div><div class="ct-tong">' + bh.map(function (d) {
+      return '<span>' + thoat(d.n) + '</span><b>' + soVN(d.lo || 0, 0) + (d.cho ? ' / ' + soVN(d.cho, 0) + ' chỗ' : ' lô') + '</b>';
+    }).join('') + '</div><div class="hs-phu" style="margin-top:8px">Vẽ theo sơ đồ kho BHCK: 34 hàng (hàng 1 sát cửa Nam) × Khu A nửa Đông + lối giữa + Khu B nửa Tây; mái che phía Đông. ' +
+      'Vài lô lẻ (ghi số bành) vẫn tính 1 lô. Nhãn đoạn A1/A3 trong file chưa thống nhất nên tạm chia theo Khu A / Khu B.</div>';
   } else if (p.lo !== undefined) h += '<div style="margin-top:10px">' + dongLo(p.lo) + (p.cho ? ' · còn trống <b>' + soVN(p.cho - p.lo, 0) + '</b> / ' + soVN(p.cho, 0) + ' chỗ' : '') + '</div>';
   var tam = dvTam(f.geometry);
   h += '<div class="ct-nut"><button class="btn chinh nho" type="button" id="khDuong">Chỉ đường tới đây</button><button class="btn nho" type="button" id="khBo">Bỏ chọn</button></div>';
