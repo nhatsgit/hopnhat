@@ -1392,6 +1392,8 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 @keyframes dvNhay{50%{opacity:.35}}
 .dv-hop{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:290px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .dv-hop .hs-phu{font-size:12px;margin-top:2px}
+.dv-chon-diem .leaflet-overlay-pane,.dv-chon-diem .leaflet-overlay-pane *,.dv-chon-diem .leaflet-marker-pane *,.dv-chon-diem .leaflet-tooltip-pane *{pointer-events:none !important}
+.dv-chon-diem,.dv-chon-diem .leaflet-grab{cursor:crosshair !important}
 /* khung chỉ đường trong suốt mờ để thấy bản đồ phía sau; rê chuột / chạm vào thì rõ lại */
 .dv-hop{background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transition:background .2s}
 .dv-hop:hover,.dv-hop:focus-within{background:color-mix(in srgb,var(--card) 94%,transparent)}
@@ -3943,7 +3945,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 446;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 447;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7668,7 +7670,7 @@ function dvHop(x, html) {
   el.querySelector('[data-dv-xoa]').onclick = function () { dvXoa(x); };
   return el;
 }
-function dvXoa(x) { x.duong.clearLayers(); if (x.hop) { x.map.removeControl(x.hop); x.hop = null; } dvTraKhung(x); }
+function dvXoa(x) { x.map.getContainer().classList.remove('dv-chon-diem'); x.map.getContainer().style.cursor = ''; x.duong.clearLayers(); if (x.hop) { x.map.removeControl(x.hop); x.hop = null; } dvTraKhung(x); }
 /* ---- Mạng đường lô: ranh các lô (DIM_LO_BAN_DO, banDoLo luoi=1) -> đồ thị. Ranh 2 lô hai bên một con đường cách nhau vài mét
    nên gộp các điểm gần nhau (DV_O m) thành 1 nút -> 1 tuyến đường. Tìm đường: Dijkstra; tuyến thay thế: phạt cạnh đã dùng. ---- */
 var DV_O = 14, DV_BUOC = 20, DV_VLO = 25 / 3.6;   // ô gộp (m), khoảng chèn điểm dọc ranh (m), tốc độ đường lô (m/s ~ 25 km/h)
@@ -7964,9 +7966,10 @@ function dvChonDiem(x, xong) {
   dvMoKhung(x);
   dvHop(x, '<b>Chọn điểm xuất phát</b><div class="hs-phu">Chạm vào vị trí của bạn trên bản đồ.</div>');
   x.map.getContainer().style.cursor = 'crosshair';
+  x.map.getContainer().classList.add('dv-chon-diem');   // các lớp (công ty, nhà, lô…) cho cú chạm đi xuyên xuống bản đồ
   // Gắn sau cú bấm nút hiện tại (không thì chính cú bấm đó lọt xuống bản đồ, đặt sai điểm)
   setTimeout(function () { x.map.once('click', function (e) {
-    x.map.getContainer().style.cursor = '';
+    x.map.getContainer().style.cursor = ''; x.map.getContainer().classList.remove('dv-chon-diem');
     if (_dv.theo !== null && navigator.geolocation) { navigator.geolocation.clearWatch(_dv.theo); _dv.theo = null; }
     _dv.vt = { lat: e.latlng.lat, lng: e.latlng.lng, acc: 5, tay: true };
     dvVeCham();
