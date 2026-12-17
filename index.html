@@ -3896,7 +3896,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 424;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 425;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7907,15 +7907,15 @@ var KH_NGAN = { X3T: 'Xưởng 3T', X6T: 'Xưởng 6T', LUONG_6T: '', KHO_CRCK2:
                 LO_DOT: 'Lò đốt', NHA_7: '7?', KHO_SON: '', TRUOC_KHO: 'Trước kho', BAI_NL_1: 'Bãi NL', BAI_NL_2: 'Bãi NL', BU6T: 'Bãi ủ 6T' };
 function khNapHinh() {
   if (_kh.hinh) return Promise.resolve(_kh.hinh);
-  return fetch('kho_nha_may.geojson?v=2').then(function (r) { if (!r.ok) throw new Error('Không tải được hình kho (' + r.status + ').'); return r.json(); })
+  return fetch('kho_nha_may.geojson?v=3').then(function (r) { if (!r.ok) throw new Error('Không tải được hình kho (' + r.status + ').'); return r.json(); })
     .then(function (g) { _kh.hinh = g; return g; });
 }
 function khKieu(f) {
   var p = f.properties, chon = p.k === _kh.chon, mau = KH_MAU[p.l] || '#fff';
-  if (p.l === 'DOAN') {   // tô đậm dần theo số lô (đầy nhất ≈ 90 lô)
-    var dd = Math.min(1, (p.lo || 0) / 90);
-    return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1, fillColor: mau, fillOpacity: 0.15 + 0.55 * dd };
-  }
+  if (p.l === 'O') return { color: '#ffffff', weight: 0.6, opacity: 0.55, fillColor: '#00dcff', fillOpacity: p.co ? 0.75 : 0.04, interactive: false };   // 1 ô = 1 vị trí lô (sơ đồ kho)
+  if (p.l === 'LOI') return { color: '#ffffff', weight: 0.5, opacity: 0.4, fillColor: '#9aa3a0', fillOpacity: 0.35, dashArray: '3 3', interactive: false };
+  if (p.l === 'CUA') return { color: '#ffd400', weight: 1, fillColor: '#ffd400', fillOpacity: 0.95, interactive: false };
+  if (p.l === 'DOAN') return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1.5, fillColor: '#000', fillOpacity: 0.01 };   // trong suốt, để bấm chọn đoạn
   if (p.k === 'KHO_CRCK2') return { color: chon ? '#ffd400' : mau, weight: chon ? 4 : 3, fill: false };
   return { color: chon ? '#ffd400' : mau, weight: chon ? 4 : 2.5, fillColor: mau, fillOpacity: p.l === 'BAI' ? 0.08 : 0.12, dashArray: p.l === 'BAI' || p.l === 'KHAC' ? '6 5' : null };
 }
@@ -7937,6 +7937,7 @@ function taiBanDoKho() {
         style: khKieu,
         onEachFeature: function (f, ly) {
           var p = f.properties;
+          if (p.l === 'O' || p.l === 'LOI' || p.l === 'CUA') return;   // ô lô / lối đi / cửa: chỉ vẽ, không nhãn, không bấm
           var nhanK = p.l === 'DOAN' ? p.k + ' · ' + (p.lo || 0) : (KH_NGAN[p.k] !== undefined ? KH_NGAN[p.k] : p.t);
           if (nhanK) ly.bindTooltip(thoat(nhanK), { permanent: true, direction: p.l === 'XUONG' || p.k === 'KHO_BHCK_2' ? 'top' : 'center', className: 'ct-nhan' + (p.l === 'DOAN' ? '' : ' ct-nhan-ct') });
           ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); khChon(p.k); });
@@ -7967,9 +7968,10 @@ function khVeTt() {
   var p = f.properties, h = '<h4>' + thoat(p.t) + '</h4><div class="ct-dong"><span class="vi tap">' + thoat(KH_LOAI[p.l] || '') + '</span></div><div class="hs-phu">' + thoat(p.g || '') + '</div>';
   if (p.k === 'KHO_CRCK2') {
     h += '<div style="margin-top:10px">' + dongLo(tongKho) + '</div><div class="ct-tong">' + ['A1', 'B1', 'A2', 'B2', 'A3', 'B3'].map(function (m) {
-      var d = doan.filter(function (x) { return x.k === m; })[0] || {}; return '<span>Đoạn ' + m + '</span><b>' + soVN(d.lo || 0, 0) + ' lô</b>';
-    }).join('') + '</div><div class="hs-phu" style="margin-top:8px">A1/B1 sát cửa chính trước (phía Bắc) · A nửa Đông, B nửa Tây (cần bên kho xác nhận).</div>';
-  } else if (p.lo !== undefined) h += '<div style="margin-top:10px">' + dongLo(p.lo) + '</div>';
+      var d = doan.filter(function (x) { return x.k === m; })[0] || {}; return '<span>Đoạn ' + m + '</span><b>' + soVN(d.lo || 0, 0) + ' / ' + soVN(d.cho || 0, 0) + ' chỗ</b>';
+    }).join('') + '</div><div class="hs-phu" style="margin-top:8px">Vẽ đúng lưới sơ đồ kho: 33 hàng × (6 cột A + lối đi 2 cột + 6 cột B); ô xanh = có lô, ô viền = chỗ trống. ' +
+      'A1/B1 sát cửa chính trước (phía Bắc) · dãy A nửa Đông có 2 cửa phụ (vàng) · A/B Đông–Tây cần bên kho xác nhận.</div>';
+  } else if (p.lo !== undefined) h += '<div style="margin-top:10px">' + dongLo(p.lo) + (p.cho ? ' · còn trống <b>' + soVN(p.cho - p.lo, 0) + '</b> / ' + soVN(p.cho, 0) + ' chỗ' : '') + '</div>';
   var tam = dvTam(f.geometry);
   h += '<div class="ct-nut"><button class="btn chinh nho" type="button" id="khDuong">Chỉ đường tới đây</button><button class="btn nho" type="button" id="khBo">Bỏ chọn</button></div>';
   el.innerHTML = h;
