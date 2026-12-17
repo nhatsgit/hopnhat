@@ -1435,6 +1435,18 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .leaflet-tooltip.ct-nhan:before{display:none}
 .leaflet-tooltip.ct-nhan.ct-nhan-ct{font-size:13px;color:#ffe08a}
 .leaflet-tooltip.ct-nhan.nhan-de{visibility:hidden}
+.kl-tde{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em;display:flex;gap:6px;align-items:center}
+.kl-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.kl-luoi.kl-1{grid-template-columns:1fr}
+.kl-luoi.kl-5{grid-template-columns:repeat(5,1fr)}
+.kl-o{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-width:0}
+.kl-o span{display:block;font-size:11px;color:var(--ink-3)}
+.kl-o b{display:block;font-size:16px;line-height:1.25}
+.kl-o i{display:block;font-style:normal;font-size:11.5px;color:var(--ink-3)}
+.kl-luoi.kl-5 .kl-o{padding:5px 4px;text-align:center}
+.kl-luoi.kl-5 .kl-o b{font-size:14px}
+.kl-ghi{font-size:11.5px;color:var(--ink-3);margin-top:4px}
+.kl-ma{font-size:12px;font-weight:700;margin:6px 0 4px}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan{display:none}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan.ct-nhan-ct{display:block}
 @media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo,#khBanDo,#bcBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
@@ -3926,7 +3938,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 444;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 445;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -8231,17 +8243,27 @@ function bcVeTt() {
 function khVeLo(el, f) {
   var p = f.properties, ds = String(p.m).split(' · '), gc = p.gc || '';
   var banh = /(\d+)\s*b[aà]nh/i.exec(gc), le = banh ? +banh[1] : 0;
-  var kl = le ? soVN(le * 35, 0) + ' kg (lô lẻ ' + le + ' bành × 35 kg)' : soVN(KH_TAN_LO * ds.length, 2) + ' tấn (' + (ds.length > 1 ? ds.length + ' lô × ' : '') + '1 lô = 144 bành × 35 kg)';
+  var o = function (nhan, gt, phu) { return '<div class="kl-o"><span>' + nhan + '</span><b>' + gt + '</b>' + (phu ? '<i>' + phu + '</i>' : '') + '</div>'; };
+  // Vị trí: "Kho mủ BHCK · Khu A · cột D · hàng 22 (tính từ cửa Nam)" -> ô Khu / Cột / Hàng + ghi chú cách đếm
+  var ghi = [], vt = String(p.v || '').split(' · ').slice(1).map(function (t) {
+    var x = /^(\S+)\s+(\S+)\s*(.*)$/.exec(t); if (!x) return o('', thoat(t));
+    if (x[3]) ghi.push(thoat(x[1] + ' ' + x[3].replace(/^\(|\)$/g, '')));
+    return o(thoat(x[1].charAt(0).toUpperCase() + x[1].slice(1)), thoat(x[2]));
+  }).join('');
+  var kl = le ? o('Khối lượng', soVN(le * 35, 0) + ' kg', 'lô lẻ ' + le + ' bành × 35 kg')
+              : o('Khối lượng', soVN(KH_TAN_LO * ds.length, 2) + ' tấn', (ds.length > 1 ? ds.length + ' lô · ' : '') + '144 bành × 35 kg / lô');
   var doc = ds.map(function (m) {
-    var x = /^(\d{2})([A-Z]{1,2})(\d)(\d{2})-(\d+)$/.exec(m);
-    return x ? '<span>' + thoat(m) + '</span><b>năm 20' + x[1] + ' · ' + x[2] + ' · ' + (x[3] === '6' ? 'dây chuyền 6T' : x[3] === '3' ? 'dây chuyền 3T' : 'số ' + x[3]) + ' · tháng ' + (+x[4]) + ' · số ' + (+x[5]) + '</b>' : '';
+    var x = /^(\d{2})([A-Z]{1,2})(\d)(\d{2})-(\d+)$/.exec(m); if (!x) return '';
+    return (ds.length > 1 ? '<div class="kl-ma">' + thoat(m) + '</div>' : '') + '<div class="kl-luoi kl-5">' + o('Năm', '20' + x[1]) + o('Ký hiệu', x[2]) +
+      o('Chuyền', x[3] === '6' ? '6T' : x[3] === '3' ? '3T' : x[3]) + o('Tháng', +x[4]) + o('Số', +x[5]) + '</div>';
   }).join('');
   el.innerHTML = '<h4>Lô ' + thoat(ds.join(', ')) + '</h4><div class="ct-dong"><span class="vi tap">' + (p.kho === 'BHCK' ? 'Kho mủ BHCK' : 'Kho mủ CR') + '</span>' +
     (gc ? '<span class="vi canh">' + thoat(gc) + '</span>' : '') + '</div>' +
-    '<div class="ct-tong" style="margin-top:8px"><span>Vị trí</span><b>' + thoat(p.v || '') + '</b><span>Khối lượng ước tính</span><b>' + kl + '</b></div>' +
-    (doc ? '<div class="hs-phu" style="margin-top:10px">Đọc theo mã lô (đoán — chờ bên kho xác nhận cách đặt mã):</div><div class="ct-tong">' + doc + '</div>' : '') +
-    '<div class="hs-phu" style="margin-top:8px">Nguồn: sơ đồ kho bên kho gửi — chưa nối với app nhà máy nên chưa có ngày nhập, hạng mủ, khách hàng.</div>' +
-    '<div class="ct-nut"><button class="btn chinh nho" type="button" id="khDuong">Chỉ đường tới đây</button><button class="btn nho" type="button" id="khBo">Bỏ chọn</button></div>';
+    '<div class="kl-tde">Vị trí</div><div class="kl-luoi">' + vt + '</div>' + (ghi.length ? '<div class="kl-ghi">' + ghi.join(' · ') + '</div>' : '') +
+    '<div class="kl-luoi kl-1" style="margin-top:8px">' + kl + '</div>' +
+    (doc ? '<div class="kl-tde">Đọc mã lô <span class="vi canh" style="font-size:11px">đoán — chờ kho xác nhận</span></div>' + doc : '') +
+    '<div class="ct-nut"><button class="btn chinh nho" type="button" id="khDuong">Chỉ đường tới đây</button><button class="btn nho" type="button" id="khBo">Bỏ chọn</button></div>' +
+    '<div class="kl-ghi" style="margin-top:10px">Nguồn: sơ đồ kho bên kho gửi — chưa nối app nhà máy nên chưa có ngày nhập, hạng mủ, khách hàng.</div>';
   var tam = dvTam(f.geometry);
   $('khDuong').onclick = function () { dvChiDuong(_kh.map, tam, 'lô ' + ds[0]); };
   $('khBo').onclick = function () { khChon(''); };
