@@ -1407,6 +1407,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .ct-chu i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
 .ct-chu i.net{background:transparent;border:1.5px dashed var(--ink-3)}
 .ct-bd-khung{display:grid;grid-template-columns:minmax(0,1fr) 330px;border-top:1px solid var(--line)}
+#khBanDo{height:620px;width:100%;background:#1c2a22;position:relative;z-index:0;isolation:isolate}
 #ctBanDo{height:580px;width:100%;background:#1c2a22;position:relative;z-index:0;isolation:isolate}
 .ct-bd-tt{border-left:1px solid var(--line);padding:14px 16px;overflow:auto;max-height:580px;background:var(--card)}
 .ct-bd-tt h4{margin:0 0 4px;font-size:18px}
@@ -1429,7 +1430,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .leaflet-tooltip.ct-nhan.ct-nhan-ct{font-size:13px;color:#ffe08a}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan{display:none}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan.ct-nhan-ct{display:block}
-@media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
+@media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo,#khBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
 /* Điện thoại: bộ lọc 2 cột, chú giải cuộn ngang, thông tin phòng là khung trượt đè đáy bản đồ (chạm tiêu đề để thu / mở) */
 @media (max-width:700px){
   .ct-the-bd>.hs-the-dau{padding:12px;gap:8px}
@@ -2755,6 +2756,21 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
       </div>
     </section>
 
+    <!-- Tab Bản đồ kho (thử, 17/12/2026): nhà / khu trong nhà máy + 6 đoạn kho CRCK2, số lô theo sổ kho (kho_nha_may.geojson) -->
+    <section id="pBanDoKho" style="display:none">
+      <div class="the" style="margin-bottom:16px">
+        <div class="hs-the-dau">
+          <div><h3>Bản đồ kho nhà máy</h3><div class="hs-phu" id="khNguon">Bấm vào kho / xưởng / đoạn kho để xem số lô</div></div>
+          <div class="hs-the-cong"><span class="vi canh">Bản thử — vị trí và số lô cần bên kho xác nhận</span></div>
+        </div>
+        <div class="ct-chu" id="khChuGiai"></div>
+        <div class="ct-bd-khung">
+          <div id="khBanDo" role="region" aria-label="Bản đồ kho nhà máy"></div>
+          <aside class="ct-bd-tt" id="khTt" aria-live="polite"></aside>
+        </div>
+      </div>
+    </section>
+
     <!-- Tab Bản đồ lô: ranh lô (DIM_LO_BAN_DO, action banDoLo) trên nền vệ tinh, tô màu theo năng suất /
          xếp hạng / giống / năm trồng / tổ / lệch diện tích (số liệu lấy từ nangSuatVuon). Leaflet nạp khi mở tab. -->
     <section id="pBanDoLo" style="display:none">
@@ -3360,7 +3376,7 @@ var _gd = { menu: [] };
 var GD_HINH_NHOM = { banLamViec: 'viec', tongQuan: 'tq', banDo: 'bando', sanLuong: 'cay', nhanSu: 'nguoi', anNinhCuTru: 'khien', baoCao: 'baoCao', quanTri: 'khoa' };
 // Biểu tượng từng trang trong menu trái (nét 24x24 cùng kiểu bộ giao diện; định nghĩa trong CRCK_CAU_HINH.hinh)
 var GD_HINH_TAB = {
-  banLamViec: 'viec', baoCaoTD: 'toaNha', banDoLo: 'bando',
+  banLamViec: 'viec', baoCaoTD: 'toaNha', banDoLo: 'bando', banDoKho: 'bando',
   tongQuan: 'tq', sanLuong: 'cay', tramCan: 'can', drc: 'giot', slTheoCn: 'nguoiSo', giaoKhoan: 'giao', nangSuatVuon: 'tang',
   tqNhanSu: 'tq', nhanSu: 'nguoiNhom', chamCong: 'lichCheck', xepHang: 'cup', xepLoai: 'sao', khoMieng: 'nang', luong: 'tien', heSoLuong: 'heSo',
   tqAnNinh: 'tq', hoSo: 'hoSo', cuTru: 'nha', danhGia: 'danhGia', anNinh: 'qr', anNinh2: 'khien', anNinhGL: 'manHinh', khach: 'khach', theId: 'the', baoCaoAn: 'baoCao',
@@ -3795,6 +3811,7 @@ var TAB_AN_MENU = { tqAnNinh: 1, hoSo: 1, cuTru: 1, danhGia: 1, anNinh: 1, khach
 function tabTrenMenu(t) { return !TAB_AN_MENU[t] && !tabAn(t); }
 function tabAn(t) {
   if (TAB_AN[t]) return true;
+  if (t === 'banDoKho') return !S.laAdmin;   // 17/12/2026: bản đồ kho đang thử — chỉ Admin
   if (S.vaiTroHienThi === 'BAO_VE') return t !== 'anNinh2';   // 18/11/2026: Bảo vệ chỉ thấy tab An ninh
   if (t === 'sanLuong' && S.vaiTro) return !(coQuyen('sanLuong', 'XEM') || coQuyen('phieu', 'XEM'));   // tab Vườn cây = thẻ sản lượng + bảng phiếu
   if (t === 'phanQuyen' || t === 'taiKhoan' || t === 'phieuBase' || t === 'nguoiDung') return !S.laAdmin;
@@ -3879,7 +3896,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 422;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 423;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7876,6 +7893,89 @@ function dvChonDiem(x, xong) {
 }
 /** Tâm (gần đúng) của một hình GeoJSON để làm đích. */
 function dvTam(geom) { var c = L.geoJSON({ type: 'Feature', properties: {}, geometry: geom }).getBounds().getCenter(); return { lat: c.lat, lng: c.lng }; }
+
+/* =====================================================================
+   BẢN ĐỒ KHO NHÀ MÁY (thử 17/12/2026) — kho_nha_may.geojson: nhà / khu (l = XUONG, KHO, KHO_KHAC, KHU, BAI, KHAC) + 6 đoạn kho CRCK2
+   (l = DOAN, A1…B3). lo = số lô theo sổ kho (file "Sơ đồ kho mủ thành phẩm"); 1 lô ≈ 5,04 tấn. Sau sẽ lấy từ app nhà máy.
+   ===================================================================== */
+var _kh = { map: null, lop: null, hinh: null, chon: '' };
+var KH_MAU = { XUONG: '#ffaa00', KHO: '#00dcff', KHO_KHAC: '#96ff6e', KHU: '#dc8cff', BAI: '#ff5a5a', KHAC: '#c8c8c8', DOAN: '#00dcff' };
+var KH_LOAI = { XUONG: 'Xưởng / khâu sản xuất', KHO: 'Kho thành phẩm', KHO_KHAC: 'Kho khác', KHU: 'Khu để lô', BAI: 'Bãi nguyên liệu', KHAC: 'Khác', DOAN: 'Đoạn kho' };
+var KH_TAN_LO = 5.04;
+// Nhãn ngắn trên bản đồ (tên đầy đủ ở khung thông tin); '' = không ghi nhãn
+var KH_NGAN = { X3T: 'Xưởng 3T', X6T: 'Xưởng 6T', LUONG_6T: '', KHO_CRCK2: '', CAN_VAT: 'Cán vắt', KHO_BHCK_1: 'BHCK 1', KHO_BHCK_2: 'BHCK 2',
+                LO_DOT: 'Lò đốt', NHA_7: '7?', KHO_SON: '', TRUOC_KHO: 'Trước kho', BAI_NL_1: 'Bãi NL', BAI_NL_2: 'Bãi NL', BU6T: 'Bãi ủ 6T' };
+function khNapHinh() {
+  if (_kh.hinh) return Promise.resolve(_kh.hinh);
+  return fetch('kho_nha_may.geojson?v=1').then(function (r) { if (!r.ok) throw new Error('Không tải được hình kho (' + r.status + ').'); return r.json(); })
+    .then(function (g) { _kh.hinh = g; return g; });
+}
+function khKieu(f) {
+  var p = f.properties, chon = p.k === _kh.chon, mau = KH_MAU[p.l] || '#fff';
+  if (p.l === 'DOAN') {   // tô đậm dần theo số lô (đầy nhất ≈ 90 lô)
+    var dd = Math.min(1, (p.lo || 0) / 90);
+    return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : 1, fillColor: mau, fillOpacity: 0.15 + 0.55 * dd };
+  }
+  if (p.k === 'KHO_CRCK2') return { color: chon ? '#ffd400' : mau, weight: chon ? 4 : 3, fill: false };
+  return { color: chon ? '#ffd400' : mau, weight: chon ? 4 : 2.5, fillColor: mau, fillOpacity: p.l === 'BAI' ? 0.08 : 0.12, dashArray: p.l === 'BAI' || p.l === 'KHAC' ? '6 5' : null };
+}
+function taiBanDoKho() {
+  $('khChuGiai').innerHTML = ['XUONG', 'KHO', 'KHO_KHAC', 'KHU', 'BAI'].map(function (l) {
+    return '<span><i style="background:' + KH_MAU[l] + '"></i>' + KH_LOAI[l] + '</span>';
+  }).join('') + '<span style="margin-left:auto" class="hs-phu">Đoạn kho tô đậm = nhiều lô · Bắc ở trên</span>';
+  Promise.all([napLeaflet(), khNapHinh()]).then(function () {
+    if (!_kh.map) {
+      _kh.map = L.map('khBanDo', { zoomControl: true, maxZoom: 21 });
+      var veTinh = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 18, attribution: 'Ảnh vệ tinh © Esri' });
+      var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap' });
+      veTinh.addTo(_kh.map);
+      L.control.layers({ 'Vệ tinh': veTinh, 'Bản đồ': osm }, null, { position: 'topright' }).addTo(_kh.map);
+      L.control.scale({ imperial: false }).addTo(_kh.map);
+      dvGanMap(_kh.map);
+      if (window.ResizeObserver) new ResizeObserver(function () { _kh.map.invalidateSize(); }).observe($('khBanDo'));
+      _kh.lop = L.geoJSON(_kh.hinh, {
+        style: khKieu,
+        onEachFeature: function (f, ly) {
+          var p = f.properties;
+          var nhanK = p.l === 'DOAN' ? p.k + ' · ' + (p.lo || 0) : (KH_NGAN[p.k] !== undefined ? KH_NGAN[p.k] : p.t);
+          if (nhanK) ly.bindTooltip(thoat(nhanK), { permanent: true, direction: p.l === 'XUONG' || p.k === 'KHO_BHCK_2' ? 'top' : 'center', className: 'ct-nhan' + (p.l === 'DOAN' ? '' : ' ct-nhan-ct') });
+          ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); khChon(p.k); });
+        }
+      }).addTo(_kh.map);
+      // đoạn kho nằm trên cùng để bấm được (khung Kho CRCK2 chỉ là viền)
+      _kh.lop.eachLayer(function (ly) { if (ly.feature.properties.l === 'DOAN') ly.bringToFront(); });
+      setTimeout(function () { _kh.map.invalidateSize(); _kh.map.fitBounds(_kh.lop.getBounds(), { padding: [20, 20] }); }, 60);
+    }
+    $('khNguon').textContent = 'Số lô theo ' + (_kh.hinh.nguon || 'sổ kho') + ' · 1 lô ≈ ' + soVN(KH_TAN_LO, 2) + ' tấn';
+    khVeTt();
+  }).catch(function (e) { $('khTt').innerHTML = '<div class="rong">' + thoat(e.message) + '</div>'; });
+}
+function khChon(k) { _kh.chon = k; if (_kh.lop) _kh.lop.setStyle(khKieu); khVeTt(); }
+function khVeTt() {
+  var el = $('khTt'), fs = _kh.hinh.features, f = fs.filter(function (x) { return x.properties.k === _kh.chon; })[0];
+  $('khBanDo').parentNode.classList.toggle('co-chon', !!f);   // điện thoại: khung trượt chỉ hiện khi đang chọn
+  var doan = fs.filter(function (x) { return x.properties.l === 'DOAN'; }).map(function (x) { return x.properties; });
+  var tongKho = doan.reduce(function (a, p) { return a + (p.lo || 0); }, 0);
+  var dongLo = function (n) { return '<b>' + soVN(n, 0) + '</b> lô ≈ <b>' + soVN(n * KH_TAN_LO, 1) + '</b> tấn'; };
+  if (!f) {
+    var khac = fs.filter(function (x) { return x.properties.l !== 'DOAN' && x.properties.lo !== undefined; }).map(function (x) { return x.properties; });
+    el.innerHTML = '<h4 style="font-size:15px">Tồn theo sổ kho</h4><div class="ct-tong"><span>Kho CRCK2 (6 đoạn)</span><b>' + soVN(tongKho, 0) + ' lô</b>' +
+      khac.map(function (p) { return '<span>' + thoat(p.t) + '</span><b>' + soVN(p.lo, 0) + ' lô</b>'; }).join('') + '</div>' +
+      '<div class="hs-phu" style="margin-top:10px">Bấm vào từng đoạn A1…B3 trong kho CRCK2 hoặc từng khu để xem chi tiết.</div>';
+    return;
+  }
+  var p = f.properties, h = '<h4>' + thoat(p.t) + '</h4><div class="ct-dong"><span class="vi tap">' + thoat(KH_LOAI[p.l] || '') + '</span></div><div class="hs-phu">' + thoat(p.g || '') + '</div>';
+  if (p.k === 'KHO_CRCK2') {
+    h += '<div style="margin-top:10px">' + dongLo(tongKho) + '</div><div class="ct-tong">' + ['A1', 'B1', 'A2', 'B2', 'A3', 'B3'].map(function (m) {
+      var d = doan.filter(function (x) { return x.k === m; })[0] || {}; return '<span>Đoạn ' + m + '</span><b>' + soVN(d.lo || 0, 0) + ' lô</b>';
+    }).join('') + '</div><div class="hs-phu" style="margin-top:8px">A1/B1 sát cửa chính trước (phía Bắc) · A nửa Đông, B nửa Tây (cần bên kho xác nhận).</div>';
+  } else if (p.lo !== undefined) h += '<div style="margin-top:10px">' + dongLo(p.lo) + '</div>';
+  var tam = dvTam(f.geometry);
+  h += '<div class="ct-nut"><button class="btn chinh nho" type="button" id="khDuong">Chỉ đường tới đây</button><button class="btn nho" type="button" id="khBo">Bỏ chọn</button></div>';
+  el.innerHTML = h;
+  $('khDuong').onclick = function () { dvChiDuong(_kh.map, tam, p.t); };
+  $('khBo').onclick = function () { khChon(''); };
+}
 
 /** Khoảng ngày nhanh: tháng này / 30 ngày / năm nay / mùa vụ (01/04 – 31/03 năm sau). */
 function _bdMoc(id) {
@@ -13502,7 +13602,7 @@ function capNhatHienBoLoc() {
   var duoc = LOC_THEO_TAB[S.tab] || LOC_THEO_TAB.tongQuan;
   // Tab Nhân sự không liên quan khoảng ngày / loại mủ / công nhân: ẩn cả khung lọc và nút gạt duyệt
   var laNS = S.tab === 'nhanSu';
-  var anLoc = laNS || S.tab === 'baoCao' || S.tab === 'nangSuatVuon' || S.tab === 'phanQuyen' || S.tab === 'taiKhoan' || S.tab === 'phieuBase' || S.tab === 'nguoiDung' || S.tab === 'banDoLo' || S.tab === 'baoCaoTD' || S.tab === 'banLamViec' || S.tab === 'heSoLuong' || !!HS_TAB[S.tab];   // tab có bộ lọc riêng: ẩn khung lọc chung + nút mở bộ lọc trên điện thoại
+  var anLoc = laNS || S.tab === 'baoCao' || S.tab === 'nangSuatVuon' || S.tab === 'phanQuyen' || S.tab === 'taiKhoan' || S.tab === 'phieuBase' || S.tab === 'nguoiDung' || S.tab === 'banDoLo' || S.tab === 'banDoKho' || S.tab === 'baoCaoTD' || S.tab === 'banLamViec' || S.tab === 'heSoLuong' || !!HS_TAB[S.tab];   // tab có bộ lọc riêng: ẩn khung lọc chung + nút mở bộ lọc trên điện thoại
   var theoThang = S.tab === 'slTheoCn' || S.tab === 'luong' || S.tab === 'khoMieng' || S.tab === 'xepLoai';    // tab tính theo tháng: bỏ lọc khoảng ngày
   $('khungBoLocChung').style.display = anLoc ? 'none' : '';
   $('nutThuGonLoc').style.display = anLoc ? 'none' : '';
@@ -13689,6 +13789,7 @@ function taiTab() {
   else if (S.tab === 'phieuBase') taiPhieuBaseCho();
   else if (S.tab === 'nguoiDung') taiNguoiDung();
   else if (S.tab === 'banDoLo') taiBanDoLo();
+  else if (S.tab === 'banDoKho') taiBanDoKho();
   else if (S.tab === 'baoCaoTD') taiBaoCaoTD();
   else if (S.tab === 'banLamViec') taiBanLamViec();
   else if (S.tab === 'heSoLuong') taiHeSoLuong();
@@ -13824,7 +13925,7 @@ var NHOM_TAB = [
   // Tổng quan đầu trang = Báo cáo chỉ tiêu Tập đoàn; mỗi nhóm có trang tổng quan riêng ở đầu nhóm
   { id: 'banLamViec', ten: 'Bàn làm việc', tabs: ['banLamViec'] },   // trang chủ vai trò nhập / duyệt dữ liệu (BanLamViec.gs)
   { id: 'tongQuan', ten: 'Tổng quan', tabs: ['baoCaoTD'] },
-  { id: 'banDo', ten: 'Bản đồ', tabs: ['banDoLo'] },
+  { id: 'banDo', ten: 'Bản đồ', tabs: ['banDoLo', 'banDoKho'] },
   { id: 'sanLuong', ten: 'Sản lượng', tabs: ['tongQuan', 'sanLuong', 'tramCan', 'drc', 'slTheoCn', 'giaoKhoan', 'nangSuatVuon'] },
   // Nhân sự = nhân sự + chấm công + lương (đã gộp nhóm Lương cũ)
   { id: 'nhanSu', ten: 'Lao động tiền lương', tabs: ['tqNhanSu', 'nhanSu', 'chamCong', 'xepHang', 'xepLoai', 'khoMieng', 'slTheoCn', 'luong', 'heSoLuong'] },
@@ -13837,7 +13938,7 @@ var TEN_TAB = {
   chamCong: 'Chấm công', doiChieu: 'Đối chiếu', xepHang: 'Xếp hạng công nhân',
   nhanSu: 'Nhân sự', giaoKhoan: 'Giao khoán', slTheoCn: 'Sản lượng theo CN',
   khoMieng: 'Khô miệng cạo', xepLoai: 'Xếp loại', luong: 'Lương', baoCao: 'Xuất biểu mẫu', nangSuatVuon: 'Năng suất vườn cây',
-  phanQuyen: 'Phân quyền', taiKhoan: 'Tài khoản', phieuBase: 'Phiếu Base', banDoLo: 'Bản đồ lô', baoCaoTD: 'Báo cáo Tập đoàn',
+  phanQuyen: 'Phân quyền', taiKhoan: 'Tài khoản', phieuBase: 'Phiếu Base', banDoLo: 'Bản đồ lô', banDoKho: 'Bản đồ kho', baoCaoTD: 'Báo cáo Tập đoàn',
   nguoiDung: 'Người dùng', banLamViec: 'Bàn làm việc', heSoLuong: 'Hệ số lương',
   hoSo: 'Hồ sơ & thẻ', cuTru: 'Cư trú & phòng ở', danhGia: 'Đánh giá & kỷ luật', anNinh: 'Cổng & kiểm soát', khach: 'Khách & nhà thầu', tqAnNinh: 'Tổng quan công ty', theId: 'Thẻ ID & QR', baoCaoAn: 'Báo cáo & thống kê', anNinhGL: 'Bàn trực (giả lập)', anNinh2: 'An ninh & cư trú'
 };
@@ -13871,7 +13972,7 @@ var ICON_TAB = {
   anNinhGL: _svgNet('<path d="M10 2.5 16 5v4.5c0 3.8-2.6 6.6-6 8-3.4-1.4-6-4.2-6-8V5z"/><path d="m7.5 10 1.8 1.8 3.2-3.6"/>'),
   anNinh2: _svgNet('<path d="M10 2.5 16 5v4.5c0 3.8-2.6 6.6-6 8-3.4-1.4-6-4.2-6-8V5z"/><path d="M10 7v3.5l2 1.5"/>'),
   khach: _svgNet('<circle cx="8" cy="6.5" r="2.5"/><path d="M3.5 16.5c0-2.8 2-4.5 4.5-4.5s4.5 1.7 4.5 4.5"/><path d="M14 8v5M11.5 10.5h5"/>'),
-  baoCaoTD: ICON_NHOM.tongQuan, banDoLo: ICON_NHOM.banDo, sanLuong: ICON_NHOM.sanLuong, nhanSu: ICON_NHOM.nhanSu,
+  baoCaoTD: ICON_NHOM.tongQuan, banDoLo: ICON_NHOM.banDo, banDoKho: ICON_NHOM.banDo, sanLuong: ICON_NHOM.sanLuong, nhanSu: ICON_NHOM.nhanSu,
   luong: ICON_NHOM.luong, baoCao: ICON_NHOM.baoCao, phanQuyen: ICON_NHOM.quanTri,
   tongQuan: _svgNet('<path d="M3.5 14a6.5 6.5 0 1 1 13 0"/><path d="M10 14l3-4"/>'),
   tqNhanSu: _svgNet('<path d="M3.5 14a6.5 6.5 0 1 1 13 0"/><path d="M10 14l3-4"/>'),
@@ -14049,6 +14150,7 @@ function chuyenTab(ten, nhomMoi) {
   $('pPhieuBase').style.display = (ten === 'phieuBase') ? '' : 'none';
   $('pNguoiDung').style.display = (ten === 'nguoiDung') ? '' : 'none';
   $('pBanDoLo').style.display = (ten === 'banDoLo') ? '' : 'none';
+  $('pBanDoKho').style.display = (ten === 'banDoKho') ? '' : 'none';
   $('pBaoCaoTD').style.display = (ten === 'baoCaoTD') ? '' : 'none';
   $('pBanLamViec').style.display = (ten === 'banLamViec') ? '' : 'none';
   $('pHeSoLuong').style.display = (ten === 'heSoLuong') ? '' : 'none';
@@ -14057,6 +14159,7 @@ function chuyenTab(ten, nhomMoi) {
   if (ten !== 'anNinh' && !(ten === 'anNinh2' && _an2.sub === 'qt')) anTatCam();
   if (ten !== 'banLamViec') dongKhungBlv();
   if (ten === 'banDoLo' && _bdMap) setTimeout(function () { _bdMap.invalidateSize(); }, 50);
+  if (ten === 'banDoKho' && _kh.map) setTimeout(function () { _kh.map.invalidateSize(); }, 50);
   hieuUngVao($('p' + ten.charAt(0).toUpperCase() + ten.slice(1)));
   veTuyChonDoi();
   dungLocTo();
