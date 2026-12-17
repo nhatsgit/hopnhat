@@ -16,3 +16,6 @@ appsscript.json
 !mau/so_cham_cong.xlsx
 !mau/so_to_truong.xlsx
 !mau/so_ktnn.xlsx
+
+# Ranh lô BHCK — chỉ hình lô + mã lô, user đồng ý để công khai (18/12/2026)
+!lo_bhck.json

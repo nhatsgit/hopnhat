@@ -3913,7 +3913,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 432;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 433;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -8020,7 +8020,7 @@ function khVeTt() {
    Dân cư = thẻ bản đồ phòng ctThe mượn từ tab Cư trú (theo quyền cuTru); Chung / Văn phòng = bản đồ _bc nhiều lớp.
    ===================================================================== */
 var BD_LOP = [['chung', 'Bản đồ chung'], ['lo', 'Lô'], ['kho', 'Kho nhà máy'], ['danCu', 'Dân cư'], ['vanPhong', 'Văn phòng']];
-var BC_LOP = [['lo', 'Lô cao su', '#7CFC7C'], ['kho', 'Kho – xưởng nhà máy', '#ffaa00'], ['danCu', 'Khu dân cư (phòng ở)', '#ffffff'], ['vp', 'Văn phòng / cơ sở', '#ffb300']];
+var BC_LOP = [['lo', 'Lô cao su CRCK2', '#7CFC7C'], ['bhck', 'Lô BHCK', '#ffb347'], ['kho', 'Kho – xưởng nhà máy', '#ffaa00'], ['danCu', 'Khu dân cư (phòng ở)', '#ffffff'], ['vp', 'Văn phòng / cơ sở', '#ffb300']];
 var _bc = { map: null, lop: {}, bat: null, chon: null, che: '', vuaVe: '' };
 function bdLopCo(k) { if (k === 'kho') return !!S.laAdmin; if (k === 'danCu') return !tabAn('cuTru'); return true; }
 function bdTraCt() {
@@ -8058,6 +8058,7 @@ function bcKieu(loai) {
   return function (f) {
     var p = f.properties || {}, chon = _bc.chon && _bc.chon.f === f;
     if (loai === 'lo') return { color: '#7CFC7C', weight: 1, opacity: 0.7, fillColor: '#7CFC7C', fillOpacity: 0.05 };
+    if (loai === 'bhck') return chon ? Object.assign({}, BH_KIEU, { color: '#ffd400', weight: 3.5, dashArray: null }) : BH_KIEU;
     if (loai === 'kho') { var m = KH_MAU[p.l] || '#fff'; return { color: chon ? '#ffd400' : m, weight: chon ? 4 : 2, fillColor: m, fillOpacity: 0.12, dashArray: p.l === 'BAI' || p.l === 'KHAC' ? '6 5' : null }; }
     if (loai === 'vp') return { color: chon ? '#ffd400' : '#ffb300', weight: chon ? 4 : 3, fillColor: '#ffb300', fillOpacity: 0.1 };
     return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : (p.l === 'DAY_PHONG' ? 1 : 1.2), opacity: p.l === 'DAY_PHONG' ? 0.5 : 0.85,
@@ -8067,7 +8068,8 @@ function bcKieu(loai) {
 function bcVe(che) {
   $('bcTieuDe').textContent = che === 'vanPhong' ? 'Bản đồ văn phòng' : 'Bản đồ chung';
   Promise.all([napLeaflet(), ctNapHinh(), bdLopCo('kho') ? khNapHinh() : Promise.resolve(null),
-    goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, luoi: 1 }).then(function (d) { return (d && d.luoi) || []; }).catch(function () { return []; })
+    goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, luoi: 1 }).then(function (d) { return (d && d.luoi) || []; }).catch(function () { return []; }),
+    bhNap().catch(function () { return null; })
   ]).then(function (kq) {
     if (!_bc.map) {
       _bc.map = L.map('bcBanDo', { zoomControl: true, maxZoom: 21 });
@@ -8093,6 +8095,10 @@ function bcVe(che) {
         { style: bcKieu('kho'), onEachFeature: ganBam('kho') });
       _bc.lop.danCu = L.geoJSON({ type: 'FeatureCollection', features: dc }, { style: bcKieu('danCu'), onEachFeature: ganBam('danCu') });
       _bc.lop.vp = L.geoJSON({ type: 'FeatureCollection', features: co }, { style: bcKieu('vp'), onEachFeature: ganBam('vp') });
+      if (kq[4]) _bc.lop.bhck = L.geoJSON(kq[4], { style: bcKieu('bhck'), onEachFeature: function (f, ly) {
+        ly.bindTooltip('BHCK · ' + thoat(f.properties.ma), { className: 'bd-tip', sticky: true });
+        ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); bcChon({ loai: 'bhck', f: f, ly: ly }); });
+      } });
     }
     if (_bc.vuaVe !== che) {   // đổi Chung <-> Văn phòng: đặt lại lớp bật + khung nhìn
       _bc.vuaVe = che;
@@ -8120,7 +8126,7 @@ function bcApLop() {
 }
 function bcChon(c) {
   _bc.chon = c;
-  ['kho', 'danCu', 'vp'].forEach(function (k) { if (_bc.lop[k]) _bc.lop[k].setStyle(bcKieu(k)); });
+  ['kho', 'danCu', 'vp', 'bhck'].forEach(function (k) { if (_bc.lop[k]) _bc.lop[k].setStyle(bcKieu(k)); });
   bcVeTt();
 }
 function bcVeTt() {
@@ -8132,7 +8138,8 @@ function bcVeTt() {
       return '<div><span>' + thoat(ly.feature.properties.t) + '</span><span style="display:flex;gap:4px"><button class="btn nho" type="button" data-bc-den="' + i + '">Đến</button>' +
         '<button class="btn chinh nho" type="button" data-bc-duong="' + i + '">Chỉ đường</button></span></div>';
     }).join('') + '</div><div class="ct-tong" style="margin-top:12px">' +
-      (_bc.lop.lo ? '<span>Lô cao su</span><b>' + soVN(_bc.lop.lo.getLayers().length, 0) + '</b>' : '') +
+      (_bc.lop.lo ? '<span>Lô cao su CRCK2</span><b>' + soVN(_bc.lop.lo.getLayers().length, 0) + '</b>' : '') +
+      (_bc.lop.bhck ? '<span>Lô BHCK</span><b>' + soVN(_bc.lop.bhck.getLayers().length, 0) + '</b>' : '') +
       (_bc.lop.kho ? '<span>Kho – xưởng nhà máy</span><b>' + soVN(_bc.lop.kho.getLayers().length, 0) + '</b>' : '') +
       '<span>Phòng ở có trên bản đồ</span><b>' + soVN(_bc.lop.danCu.getLayers().filter(function (l) { return l.feature.properties.l === 'PHONG'; }).length, 0) + '</b></div>' +
       '<div class="hs-phu" style="margin-top:10px">Bấm vào một khu trên bản đồ để xem; muốn xem chi tiết từng lô / kho / phòng thì chọn bộ lọc tương ứng ở trên.</div>';
@@ -8144,10 +8151,11 @@ function bcVeTt() {
     };
     return;
   }
-  var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở' }[c.loai];
+  var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở', bhck: 'Lô cao su BHCK' }[c.loai];
   var mo = c.loai === 'kho' && bdLopCo('kho') ? 'kho' : c.loai === 'danCu' && bdLopCo('danCu') ? 'danCu' : '';
   el.innerHTML = '<h4>' + thoat(p.t || '') + '</h4><div class="ct-dong"><span class="vi tap">' + ten + '</span></div>' +
     (c.loai === 'kho' && p.lo !== undefined ? '<div style="margin-top:8px"><b>' + soVN(p.lo, 0) + '</b> lô theo sổ kho</div>' : '') +
+    (c.loai === 'bhck' ? bhTtHtml(c.f) : '') +
     '<div class="ct-nut"><button class="btn chinh nho" type="button" id="bcDuong">Chỉ đường tới đây</button>' +
     (mo ? '<button class="btn nho" type="button" id="bcMo">Xem chi tiết</button>' : '') + '<button class="btn nho" type="button" id="bcBo">Bỏ chọn</button></div>';
   el.onclick = null;
@@ -8187,6 +8195,46 @@ function khTimLo(q) {
   if (!thay) { $('khTt').innerHTML = '<div class="rong">Không thấy lô "' + thoat(q) + '" trên sơ đồ kho.</div>'; return; }
   khChon(thay.feature.properties.k);
   _kh.map.flyTo(thay.getBounds().getCenter(), 21, { duration: 0.6 });
+}
+
+/* ---- Lô BHCK (18/12/2026): ranh lô Bean Heack, file tĩnh lo_bhck.json ({ lo: [{ ma, doi, to, ten, g }] }) ---- */
+var _bh = { hinh: null, nap: null, bounds: null };
+function bhNap() {
+  if (_bh.hinh) return Promise.resolve(_bh.hinh);
+  if (!_bh.nap) _bh.nap = fetch('lo_bhck.json?v=1').then(function (r) { if (!r.ok) throw new Error('Không tải được ranh lô BHCK (' + r.status + ').'); return r.json(); })
+    .then(function (d) {
+      _bh.hinh = { type: 'FeatureCollection', features: d.lo.map(function (x) { return { type: 'Feature', properties: { k: x.ma, t: 'Lô BHCK ' + x.ma, ma: x.ma, doi: x.doi, to: x.to, ten: x.ten }, geometry: x.g }; }) };
+      _bh.bounds = L.geoJSON(_bh.hinh).getBounds();
+      return _bh.hinh;
+    });
+  return _bh.nap;
+}
+/** Diện tích (ha) của Polygon / MultiPolygon WGS84 — xấp xỉ phẳng tại vĩ độ tâm, đủ cho lô vài chục ha. */
+function bhDienTich(g) {
+  var vong = g.type === 'MultiPolygon' ? g.coordinates.map(function (p) { return p[0]; }) : [g.coordinates[0]];
+  var tong = 0;
+  vong.forEach(function (v) {
+    var la0 = v[0][1] * Math.PI / 180, kx = 111320 * Math.cos(la0), ky = 110540, a = 0;
+    for (var i = 0, j = v.length - 1; i < v.length; j = i++) a += (v[j][0] * kx) * (v[i][1] * ky) - (v[i][0] * kx) * (v[j][1] * ky);
+    tong += Math.abs(a) / 2;
+  });
+  return tong / 10000;
+}
+var BH_KIEU = { color: '#ffb347', weight: 1.6, opacity: 0.95, fillColor: '#ffb347', fillOpacity: 0.1, dashArray: '5 4' };
+function bhLop(onClick, renderer) {
+  return L.geoJSON(_bh.hinh, {
+    style: function () { return BH_KIEU; }, renderer: renderer,
+    onEachFeature: function (f, ly) {
+      ly.bindTooltip('BHCK · ' + thoat(f.properties.ma), { className: 'bd-tip', sticky: true });
+      ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); onClick(f, ly); });
+    }
+  });
+}
+function bhTtHtml(f) {
+  var p = f.properties;
+  return '<div class="ct-tong"><span>Công ty</span><b>BHCK (Bean Heack)</b><span>Đội</span><b>' + thoat(p.doi) + '</b><span>Tổ / khu vực</span><b>' + thoat(p.to) + '</b>' +
+    '<span>Lô</span><b>' + thoat(p.ten) + '</b><span>Diện tích theo bản đồ</span><b>' + soVN(bhDienTich(f.geometry), 2) + ' ha</b></div>' +
+    '<div class="hs-phu" style="margin-top:8px">Chỉ có ranh lô từ file bản đồ BHCK — chưa có năm trồng, giống, sản lượng.</div>';
 }
 
 /** Khoảng ngày nhanh: tháng này / 30 ngày / năm nay / mùa vụ (01/04 – 31/03 năm sau). */
@@ -8267,9 +8315,17 @@ function _bdTaoBanDo() {
     { maxZoom: 21, maxNativeZoom: 18, attribution: 'Ảnh vệ tinh © Esri' });   // vùng này Esri không có ảnh mức 19+: phóng ảnh mức 18
   var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap' });
   veTinh.addTo(_bdMap);
-  L.control.layers({ 'Vệ tinh': veTinh, 'Bản đồ': osm }, null, { position: 'topright' }).addTo(_bdMap);
+  var ctl = L.control.layers({ 'Vệ tinh': veTinh, 'Bản đồ': osm }, null, { position: 'topright' }).addTo(_bdMap);
   L.control.scale({ imperial: false }).addTo(_bdMap);
   _bdMap.setView([13.19, 104.62], 12);
+  bhNap().then(function () {   // lô BHCK: viền cam nét đứt, bấm xem ở khung "Lô đang chọn"
+    var l = bhLop(function (f, ly) {
+      $('bdChiTiet').innerHTML = '<b>' + thoat(f.properties.t) + '</b>' + bhTtHtml(f) + '<div class="ct-nut"><button class="btn chinh nho" type="button" id="bhDuong">Chỉ đường tới lô</button></div>';
+      $('bhDuong').onclick = function () { dvChiDuong(_bdMap, dvTam(f.geometry), f.properties.t); };
+    }).addTo(_bdMap);
+    ctl.addOverlay(l, '<span style="color:#d97a00">▭</span> Lô BHCK');
+    _bdKhung = null; _bdGioiHan();
+  }).catch(function () { /* thiếu file: bỏ qua */ });
   dvGanMap(_bdMap);
 }
 
@@ -8285,6 +8341,7 @@ function _bdGioiHan() {
     _bdKhung = L.geoJSON({ type: 'FeatureCollection', features: _bd.hinh.lo.map(function (x) {
       return { type: 'Feature', properties: {}, geometry: x.g };
     }) }).getBounds();
+    if (_bh.bounds) _bdKhung.extend(_bh.bounds);   // kéo được sang vùng lô BHCK
     _bdMap.setMaxBounds(_bdKhung.pad(0.6));
   }
   _bdMap.setMinZoom(Math.max(0, _bdMap.getBoundsZoom(_bdKhung, false) - 1));
