@@ -1408,6 +1408,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .ct-chu i.net{background:transparent;border:1.5px dashed var(--ink-3)}
 .ct-bd-khung{display:grid;grid-template-columns:minmax(0,1fr) 330px;border-top:1px solid var(--line)}
 #bcBanDo{height:620px;width:100%;background:#1c2a22;position:relative;z-index:0;isolation:isolate}
+#bcBanDo.ts-an .ts-nhan{display:none}
 .bd-lop-chon{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .bd-lop-chon .chip{font-size:13px;padding:6px 14px}
 .bc-lop label{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer}
@@ -3913,7 +3914,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 437;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 438;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -8020,7 +8021,9 @@ function khVeTt() {
    Dân cư = thẻ bản đồ phòng ctThe mượn từ tab Cư trú (theo quyền cuTru); Chung / Văn phòng = bản đồ _bc nhiều lớp.
    ===================================================================== */
 var BD_LOP = [['chung', 'Bản đồ chung'], ['lo', 'Lô'], ['kho', 'Kho nhà máy'], ['danCu', 'Dân cư'], ['vanPhong', 'Văn phòng']];
-var BC_LOP = [['lo', 'Lô cao su CRCK2', '#7CFC7C'], ['bhck', 'Lô BHCK', '#ffb347'], ['kho', 'Kho – xưởng nhà máy', '#ffaa00'], ['danCu', 'Khu dân cư (phòng ở)', '#ffffff'], ['vp', 'Văn phòng / cơ sở', '#ffb300']];
+var BC_LOP = [['lo', 'Lô cao su CRCK2', '#7CFC7C'], ['bhck', 'Lô BHCK', '#ffb347'], ['kho', 'Kho – xưởng nhà máy', '#ffaa00'], ['danCu', 'Khu dân cư (phòng ở)', '#ffffff'], ['vp', 'Văn phòng / cơ sở', '#ffb300'], ['ts', 'Trụ sở công ty (từng nhà)', '#ffe066']];
+var TS_MAU = { VP: '#ffb300', O: '#7cc4ff', NGHI: '#ff9ecb', DV: '#e8e8e8', SAN: '#00dcff' };
+var TS_NHOM = { VP: 'Văn phòng làm việc', O: 'Dãy nhà ở', NGHI: 'Nhà nghỉ / nhà khách', DV: 'Dịch vụ – tiện ích', SAN: 'Sân' };
 var _bc = { map: null, lop: {}, bat: null, chon: null, che: '', vuaVe: '' };
 function bdLopCo(k) { if (k === 'kho') return !!S.laAdmin; if (k === 'danCu') return !tabAn('cuTru'); return true; }
 function bdTraCt() {
@@ -8059,6 +8062,7 @@ function bcKieu(loai) {
     var p = f.properties || {}, chon = _bc.chon && _bc.chon.f === f;
     if (loai === 'lo') return { color: '#7CFC7C', weight: 1, opacity: 0.7, fillColor: '#7CFC7C', fillOpacity: 0.05 };
     if (loai === 'bhck') return chon ? BH_KIEU_CHON : BH_KIEU;
+    if (loai === 'ts') { var mt = TS_MAU[p.l] || '#fff'; return { color: chon ? '#ffd400' : mt, weight: chon ? 3.5 : 1.8, fillColor: mt, fillOpacity: chon ? 0.45 : 0.25, dashArray: p.l === 'SAN' ? '4 3' : null }; }
     if (loai === 'kho') { var m = KH_MAU[p.l] || '#fff'; return { color: chon ? '#ffd400' : m, weight: chon ? 4 : 2, fillColor: m, fillOpacity: 0.12, dashArray: p.l === 'BAI' || p.l === 'KHAC' ? '6 5' : null }; }
     if (loai === 'vp') return { color: chon ? '#ffd400' : '#ffb300', weight: chon ? 4 : 3, fillColor: '#ffb300', fillOpacity: 0.1 };
     return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : (p.l === 'DAY_PHONG' ? 1 : 1.2), opacity: p.l === 'DAY_PHONG' ? 0.5 : 0.85,
@@ -8069,7 +8073,8 @@ function bcVe(che) {
   $('bcTieuDe').textContent = che === 'vanPhong' ? 'Bản đồ văn phòng' : 'Bản đồ chung';
   Promise.all([napLeaflet(), ctNapHinh(), bdLopCo('kho') ? khNapHinh() : Promise.resolve(null),
     goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, luoi: 1 }).then(function (d) { return (d && d.luoi) || []; }).catch(function () { return []; }),
-    bhNap().catch(function () { return null; })
+    bhNap().catch(function () { return null; }),
+    fetch('tru_so.geojson?v=1').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
   ]).then(function (kq) {
     if (!_bc.map) {
       _bc.map = L.map('bcBanDo', { zoomControl: true, maxZoom: 21 });
@@ -8095,6 +8100,12 @@ function bcVe(che) {
         { style: bcKieu('kho'), onEachFeature: ganBam('kho') });
       _bc.lop.danCu = L.geoJSON({ type: 'FeatureCollection', features: dc }, { style: bcKieu('danCu'), onEachFeature: ganBam('danCu') });
       _bc.lop.vp = L.geoJSON({ type: 'FeatureCollection', features: co }, { style: bcKieu('vp'), onEachFeature: ganBam('vp') });
+      if (kq[5]) _bc.lop.ts = L.geoJSON(kq[5], { style: bcKieu('ts'), onEachFeature: function (f, ly) {
+        ly.bindTooltip(thoat(f.properties.n || f.properties.t), { permanent: true, direction: 'center', className: 'ct-nhan ts-nhan' });
+        ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); bcChon({ loai: 'ts', f: f, ly: ly }); });
+      } });
+      var tsAn = function () { $('bcBanDo').classList.toggle('ts-an', _bc.map.getZoom() < 19); };   // tên từng nhà chỉ hiện khi phóng gần
+      _bc.map.on('zoomend', tsAn); tsAn();
       if (kq[4]) _bc.lop.bhck = L.geoJSON(kq[4], { style: bcKieu('bhck'), onEachFeature: function (f, ly) {
         ly.bindTooltip('BHCK · ' + thoat(f.properties.ma), { className: 'bd-tip', sticky: true });
         ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); bcChon({ loai: 'bhck', f: f, ly: ly }); });
@@ -8103,7 +8114,7 @@ function bcVe(che) {
     if (_bc.vuaVe !== che) {   // đổi Chung <-> Văn phòng: đặt lại lớp bật + khung nhìn
       _bc.vuaVe = che;
       _bc.bat = {};
-      BC_LOP.forEach(function (x) { if (_bc.lop[x[0]]) _bc.bat[x[0]] = che === 'chung' || x[0] === 'vp'; });
+      BC_LOP.forEach(function (x) { if (_bc.lop[x[0]]) _bc.bat[x[0]] = che === 'chung' || x[0] === 'vp' || x[0] === 'ts'; });
       bcApLop();
       var b = che === 'vanPhong' ? _bc.lop.vp.getBounds() : L.latLngBounds([]);
       if (che !== 'vanPhong') BC_LOP.forEach(function (x) { var l = _bc.lop[x[0]]; if (l && x[0] !== 'lo' && l.getLayers().length) b.extend(l.getBounds()); });
@@ -8123,10 +8134,11 @@ function bcApLop() {
     if (!_bc.bat[x[0]] && _bc.map.hasLayer(l)) _bc.map.removeLayer(l);
   });
   if (_bc.lop.vp && _bc.map.hasLayer(_bc.lop.vp)) _bc.lop.vp.bringToFront();
+  if (_bc.lop.ts && _bc.map.hasLayer(_bc.lop.ts)) _bc.lop.ts.bringToFront();   // từng nhà trụ sở nằm trên khung Công ty để bấm được
 }
 function bcChon(c) {
   _bc.chon = c;
-  ['kho', 'danCu', 'vp', 'bhck'].forEach(function (k) { if (_bc.lop[k]) _bc.lop[k].setStyle(bcKieu(k)); });
+  ['kho', 'danCu', 'vp', 'bhck', 'ts'].forEach(function (k) { if (_bc.lop[k]) _bc.lop[k].setStyle(bcKieu(k)); });
   bcVeTt();
 }
 function bcVeTt() {
@@ -8146,16 +8158,17 @@ function bcVeTt() {
     el.onclick = function (ev) {
       var a = ev.target.closest('[data-bc-den],[data-bc-duong]'); if (!a) return;
       var ly = vp[+(a.getAttribute('data-bc-den') || a.getAttribute('data-bc-duong'))];
-      if (a.hasAttribute('data-bc-den')) { _bc.map.flyToBounds(ly.getBounds(), { padding: [40, 40], maxZoom: 19, duration: 0.6 }); bcChon({ loai: 'vp', f: ly.feature, ly: ly }); }
+      if (a.hasAttribute('data-bc-den')) { _bc.map.flyToBounds(ly.getBounds(), { padding: [20, 20], maxZoom: 20, duration: 0.6 }); bcChon({ loai: 'vp', f: ly.feature, ly: ly }); }
       else dvChiDuong(_bc.map, dvTam(ly.feature.geometry), ly.feature.properties.t);
     };
     return;
   }
-  var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở', bhck: 'Lô cao su BHCK' }[c.loai];
+  var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở', bhck: 'Lô cao su BHCK', ts: 'Trụ sở công ty' }[c.loai];
   var mo = c.loai === 'kho' && bdLopCo('kho') ? 'kho' : c.loai === 'danCu' && bdLopCo('danCu') ? 'danCu' : '';
   el.innerHTML = '<h4>' + thoat(p.t || '') + '</h4><div class="ct-dong"><span class="vi tap">' + ten + '</span></div>' +
     (c.loai === 'kho' && p.lo !== undefined ? '<div style="margin-top:8px"><b>' + soVN(p.lo, 0) + '</b> lô theo sổ kho</div>' : '') +
     (c.loai === 'bhck' ? bhTtHtml(c.f) : '') +
+    (c.loai === 'ts' ? '<div class="ct-tong" style="margin-top:8px"><span>Nhóm</span><b>' + thoat(TS_NHOM[p.l] || '') + '</b><span>Số trên ảnh đánh số</span><b>' + thoat(p.so) + '</b></div>' : '') +
     '<div class="ct-nut"><button class="btn chinh nho" type="button" id="bcDuong">Chỉ đường tới đây</button>' +
     (mo ? '<button class="btn nho" type="button" id="bcMo">Xem chi tiết</button>' : '') + '<button class="btn nho" type="button" id="bcBo">Bỏ chọn</button></div>';
   el.onclick = null;
