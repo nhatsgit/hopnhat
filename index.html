@@ -1392,6 +1392,11 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 @keyframes dvNhay{50%{opacity:.35}}
 .dv-hop{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:290px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .dv-hop .hs-phu{font-size:12px;margin-top:2px}
+/* khung chỉ đường trong suốt mờ để thấy bản đồ phía sau; rê chuột / chạm vào thì rõ lại */
+.dv-hop{background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transition:background .2s}
+.dv-hop:hover,.dv-hop:focus-within{background:color-mix(in srgb,var(--card) 94%,transparent)}
+.dv-hop .dv-tuyen button{background:color-mix(in srgb,var(--paper) 55%,transparent)}
+.dv-hop .btn:not(.chinh){background:color-mix(in srgb,var(--card) 70%,transparent)}
 .dv-hop-nut{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .dv-canh{margin-top:6px;padding:6px 8px;border-radius:8px;background:#fff4e0;color:#7a4b00;font-size:12px}
 .dv-tuyen{display:flex;flex-direction:column;gap:4px;margin:6px 0 2px}
@@ -3938,7 +3943,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 445;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 446;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
