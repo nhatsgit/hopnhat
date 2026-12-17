@@ -3896,7 +3896,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 423;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 424;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7907,7 +7907,7 @@ var KH_NGAN = { X3T: 'Xưởng 3T', X6T: 'Xưởng 6T', LUONG_6T: '', KHO_CRCK2:
                 LO_DOT: 'Lò đốt', NHA_7: '7?', KHO_SON: '', TRUOC_KHO: 'Trước kho', BAI_NL_1: 'Bãi NL', BAI_NL_2: 'Bãi NL', BU6T: 'Bãi ủ 6T' };
 function khNapHinh() {
   if (_kh.hinh) return Promise.resolve(_kh.hinh);
-  return fetch('kho_nha_may.geojson?v=1').then(function (r) { if (!r.ok) throw new Error('Không tải được hình kho (' + r.status + ').'); return r.json(); })
+  return fetch('kho_nha_may.geojson?v=2').then(function (r) { if (!r.ok) throw new Error('Không tải được hình kho (' + r.status + ').'); return r.json(); })
     .then(function (g) { _kh.hinh = g; return g; });
 }
 function khKieu(f) {
