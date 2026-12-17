@@ -3945,7 +3945,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 447;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 448;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -8127,7 +8127,7 @@ function taiBanDo() {
 function bcKieu(loai) {
   return function (f) {
     var p = f.properties || {}, chon = _bc.chon && _bc.chon.f === f;
-    if (loai === 'lo') return { color: '#7CFC7C', weight: 1, opacity: 0.7, fillColor: '#7CFC7C', fillOpacity: 0.05 };
+    if (loai === 'lo') return chon ? { color: '#ffd400', weight: 4, opacity: 1, fillColor: '#ffd400', fillOpacity: 0.3 } : { color: '#7CFC7C', weight: 1, opacity: 0.7, fillColor: '#7CFC7C', fillOpacity: 0.05 };
     if (loai === 'bhck') return chon ? BH_KIEU_CHON : BH_KIEU;
     if (loai === 'ts') { var mt = TS_MAU[p.l] || '#fff'; return { color: chon ? '#ffd400' : mt, weight: chon ? 3.5 : 1.8, fillColor: mt, fillOpacity: chon ? 0.45 : 0.25, dashArray: p.l === 'SAN' ? '4 3' : null }; }
     if (loai === 'kho') { var m = KH_MAU[p.l] || '#fff'; return { color: chon ? '#ffd400' : m, weight: chon ? 4 : 2, fillColor: m, fillOpacity: 0.12, dashArray: p.l === 'BAI' || p.l === 'KHAC' ? '6 5' : null }; }
@@ -8139,7 +8139,7 @@ function bcKieu(loai) {
 function bcVe(che) {
   $('bcTieuDe').textContent = che === 'vanPhong' ? 'Bản đồ văn phòng' : 'Bản đồ chung';
   Promise.all([napLeaflet(), ctNapHinh(), bdLopCo('kho') ? khNapHinh() : Promise.resolve(null),
-    goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, luoi: 1 }).then(function (d) { return (d && d.luoi) || []; }).catch(function () { return []; }),
+    goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi }).then(function (d) { return (d && d.lo) || []; }).catch(function () { return []; }),   // lô đủ thuộc tính để bấm xem
     bhNap().catch(function () { return null; }),
     fetch('tru_so.geojson?v=2').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
   ]).then(function (kq) {
@@ -8161,8 +8161,12 @@ function bcVe(che) {
       }; };
       var co = _ct.hinh.features.filter(function (f) { return CT_CO_SO[f.properties.l]; });
       var dc = _ct.hinh.features.filter(function (f) { return !CT_CO_SO[f.properties.l]; });
-      _bc.lop.lo = L.geoJSON({ type: 'FeatureCollection', features: kq[3].map(function (g) { return { type: 'Feature', properties: {}, geometry: g }; }) },
-        { style: bcKieu('lo'), interactive: false, renderer: L.canvas() });
+      _bc.lop.lo = L.geoJSON({ type: 'FeatureCollection', features: kq[3].filter(function (x) { return x.g; }).map(function (x) {
+          return { type: 'Feature', properties: { t: x.doi + ' · lô ' + x.tenLo, maLo: x.maLo, doi: x.doi, to: x.to, tenLo: x.tenLo, maLoRung: x.maLoRung }, geometry: x.g }; }) },
+        { style: bcKieu('lo'), renderer: L.canvas(), onEachFeature: function (f, ly) {
+          ly.bindTooltip(thoat(f.properties.t), { className: 'bd-tip', sticky: true });
+          ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); bcChon({ loai: 'lo', f: f, ly: ly }); });
+        } });
       if (kq[2]) _bc.lop.kho = L.geoJSON({ type: 'FeatureCollection', features: kq[2].features.filter(function (f) { return !/^(O|LOI|CUA|DOAN)$/.test(f.properties.l); }) },
         { style: bcKieu('kho'), onEachFeature: ganBam('kho') });
       _bc.lop.danCu = L.geoJSON({ type: 'FeatureCollection', features: dc }, { style: bcKieu('danCu'), onEachFeature: ganBam('danCu') });
@@ -8205,7 +8209,8 @@ function bcApLop() {
 }
 function bcChon(c) {
   _bc.chon = c; $('bcBanDo').parentNode.classList.remove('thu');
-  ['kho', 'danCu', 'vp', 'bhck', 'ts'].forEach(function (k) { if (_bc.lop[k]) _bc.lop[k].setStyle(bcKieu(k)); });
+  ['lo', 'kho', 'danCu', 'vp', 'bhck', 'ts'].forEach(function (k) { if (_bc.lop[k]) _bc.lop[k].setStyle(bcKieu(k)); });
+  if (c && c.loai === 'lo' && c.ly.bringToFront) c.ly.bringToFront();
   bcVeTt();
 }
 function bcVeTt() {
@@ -8230,11 +8235,13 @@ function bcVeTt() {
     };
     return;
   }
-  var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở', bhck: 'Lô cao su BHCK', ts: 'Trụ sở công ty' }[c.loai];
-  var mo = c.loai === 'kho' && bdLopCo('kho') ? 'kho' : c.loai === 'danCu' && bdLopCo('danCu') ? 'danCu' : '';
+  var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở', bhck: 'Lô cao su BHCK', ts: 'Trụ sở công ty', lo: 'Lô cao su CRCK2' }[c.loai];
+  var mo = c.loai === 'kho' && bdLopCo('kho') ? 'kho' : c.loai === 'danCu' && bdLopCo('danCu') ? 'danCu' : c.loai === 'lo' ? 'lo' : '';
   el.innerHTML = '<h4>' + thoat(p.t || '') + '</h4><div class="ct-dong"><span class="vi tap">' + ten + '</span></div>' +
     (c.loai === 'kho' && p.lo !== undefined ? '<div style="margin-top:8px"><b>' + soVN(p.lo, 0) + '</b> lô theo sổ kho</div>' : '') +
     (c.loai === 'bhck' ? bhTtHtml(c.f) : '') +
+    (c.loai === 'lo' ? '<div class="ct-tong" style="margin-top:8px"><span>Tổ</span><b>' + thoat(p.to || '—') + '</b><span>Mã lô rừng</span><b>' + thoat(p.maLoRung || '—') + '</b>' +
+      '<span>Diện tích theo bản đồ</span><b>' + soVN(bhDienTich(c.f.geometry), 2) + ' ha</b></div><div class="hs-phu" style="margin-top:6px">Giống, năm trồng, sản lượng: bấm <b>Xem chi tiết</b> (mở bản đồ Lô).</div>' : '') +
     (c.loai === 'ts' ? '<div class="ct-tong" style="margin-top:8px"><span>Nhóm</span><b>' + thoat(TS_NHOM[p.l] || '') + '</b><span>Số trên ảnh đánh số</span><b>' + thoat(p.so) + '</b></div>' : '') +
     '<div class="ct-nut"><button class="btn chinh nho" type="button" id="bcDuong">Chỉ đường tới đây</button>' +
     (mo ? '<button class="btn nho" type="button" id="bcMo">Xem chi tiết</button>' : '') + '<button class="btn nho" type="button" id="bcBo">Bỏ chọn</button></div>';
@@ -8243,6 +8250,7 @@ function bcVeTt() {
   $('bcBo').onclick = function () { bcChon(null); };
   if (mo) $('bcMo').onclick = function () {
     _bc.che = mo; taiBanDo();
+    if (mo === 'lo') { var n = 0, cho = function () { if (_bdLop && _bd && _bdTimLo(p.maLo)) bdToiLo(p.maLo); else if (n++ < 40) setTimeout(cho, 250); }; setTimeout(cho, 300); }
     if (mo === 'kho') khNapHinh().then(function () { setTimeout(function () { khChon(p.k); if (_kh.lop) _kh.lop.eachLayer(function (l) { if (l.feature.properties.k === p.k) _kh.map.fitBounds(l.getBounds().pad(0.3)); }); }, 300); });
   };
 }
