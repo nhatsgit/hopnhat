@@ -1407,6 +1407,11 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .ct-chu i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
 .ct-chu i.net{background:transparent;border:1.5px dashed var(--ink-3)}
 .ct-bd-khung{display:grid;grid-template-columns:minmax(0,1fr) 330px;border-top:1px solid var(--line)}
+#bcBanDo{height:620px;width:100%;background:#1c2a22;position:relative;z-index:0;isolation:isolate}
+.bd-lop-chon{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.bd-lop-chon .chip{font-size:13px;padding:6px 14px}
+.bc-lop label{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer}
+.bc-ds{display:flex;flex-direction:column;gap:6px;margin-top:8px}.bc-ds>div{display:flex;gap:6px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 #khBanDo{height:620px;width:100%;background:#1c2a22;position:relative;z-index:0;isolation:isolate}
 #ctBanDo{height:580px;width:100%;background:#1c2a22;position:relative;z-index:0;isolation:isolate}
 .ct-bd-tt{border-left:1px solid var(--line);padding:14px 16px;overflow:auto;max-height:580px;background:var(--card)}
@@ -1430,7 +1435,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .leaflet-tooltip.ct-nhan.ct-nhan-ct{font-size:13px;color:#ffe08a}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan{display:none}
 #ctBanDo.ct-an-nhan .leaflet-tooltip.ct-nhan.ct-nhan-ct{display:block}
-@media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo,#khBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
+@media (max-width:900px){.ct-bd-khung{grid-template-columns:1fr}#ctBanDo,#khBanDo,#bcBanDo{height:430px}.ct-bd-tt{border-left:0;border-top:1px solid var(--line);max-height:none}}
 /* Điện thoại: bộ lọc 2 cột, chú giải cuộn ngang, thông tin phòng là khung trượt đè đáy bản đồ (chạm tiêu đề để thu / mở) */
 @media (max-width:700px){
   .ct-the-bd>.hs-the-dau{padding:12px;gap:8px}
@@ -2514,7 +2519,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
         <div class="hs-dau-nut"><button class="btn" id="ctXuat" type="button">Xuất cư trú</button><button class="btn" id="ctChuyen" type="button">Chuyển phòng ở</button><button class="btn chinh" id="ctThemPhong" type="button">+ Thêm phòng</button></div>
       </div>
       <div id="ctLoi"></div>
-      <div class="the ct-the-bd" style="margin-bottom:16px">
+      <div class="the ct-the-bd" id="ctThe" style="margin-bottom:16px">
         <div class="hs-the-dau">
           <div><h3>Bản đồ phòng ở</h3><div class="hs-phu">Bấm vào một phòng trên bản đồ để xem thông tin cư trú</div></div>
           <div class="hs-the-cong">
@@ -2758,7 +2763,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 
     <!-- Tab Bản đồ kho (thử, 17/12/2026): nhà / khu trong nhà máy + 6 đoạn kho CRCK2, số lô theo sổ kho (kho_nha_may.geojson) -->
     <section id="pBanDoKho" style="display:none">
-      <div class="the" style="margin-bottom:16px">
+      <div class="the" id="khThe" style="margin-bottom:16px">
         <div class="hs-the-dau">
           <div><h3>Bản đồ kho nhà máy</h3><div class="hs-phu" id="khNguon">Bấm vào kho / xưởng / đoạn kho để xem số lô</div></div>
           <div class="hs-the-cong"><span class="vi canh">Bản thử — vị trí và số lô cần bên kho xác nhận</span></div>
@@ -2774,6 +2779,17 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
     <!-- Tab Bản đồ lô: ranh lô (DIM_LO_BAN_DO, action banDoLo) trên nền vệ tinh, tô màu theo năng suất /
          xếp hạng / giống / năm trồng / tổ / lệch diện tích (số liệu lấy từ nangSuatVuon). Leaflet nạp khi mở tab. -->
     <section id="pBanDoLo" style="display:none">
+      <div class="bd-lop-chon" id="bdLopChon" role="group" aria-label="Chọn bản đồ"></div>
+      <div class="the" id="bcThe" style="margin-bottom:16px;display:none">
+        <div class="hs-the-dau"><div><h3 id="bcTieuDe">Bản đồ chung</h3><div class="hs-phu">Bật / tắt từng lớp; bấm vào một khu để xem và chỉ đường</div></div></div>
+        <div class="ct-chu bc-lop" id="bcLop"></div>
+        <div class="ct-bd-khung">
+          <div id="bcBanDo" role="region" aria-label="Bản đồ chung"></div>
+          <aside class="ct-bd-tt" id="bcTt" aria-live="polite"></aside>
+        </div>
+      </div>
+      <div id="bdKhoiKhac"></div>
+      <div id="bdKhoiLo">
       <!-- Bộ lọc riêng của bản đồ, cùng khuôn khung lọc chung: màn rộng luôn hiện; màn hẹp = nút dính trên đầu
            (kèm tóm tắt) mở tấm trượt từ dưới lên -->
       <button class="bo-loc-dau" id="bdNutMoLoc" type="button">
@@ -2852,6 +2868,7 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
           <h3 class="tieude-muc">Lô đang chọn</h3>
           <div id="bdChiTiet" class="goi-y">Bấm vào một lô trên bản đồ để xem chi tiết.</div>
         </div>
+      </div>
       </div>
     </section>
 
@@ -3543,7 +3560,7 @@ function gdVeMenu() {
 }
 // Một dòng mô tả dưới tên mỗi trang (đầu trang chuẩn .ck-ph)
 var GD_MO_TA = {
-  baoCaoTD: 'Báo cáo chỉ tiêu Tập đoàn theo kỳ', banDoLo: 'Bản đồ lô cao su, diện tích, năm trồng, giống',
+  baoCaoTD: 'Báo cáo chỉ tiêu Tập đoàn theo kỳ', banDoLo: 'Lô cao su, kho nhà máy, khu dân cư, văn phòng — chọn ở dải lọc',
   tongQuan: 'Sản lượng, quy khô, năng suất theo đội và tổ', sanLuong: 'Sổ sản lượng và phiếu nội trạm theo ngày', tramCan: 'Phiếu cân mủ tại trạm cân',
   drc: 'DRC thật theo ngày từng đội', slTheoCn: 'Sản lượng từng công nhân trong kỳ', giaoKhoan: 'Giao khoán phần cạo cho công nhân', nangSuatVuon: 'Năng suất vườn cây theo lô',
   tqNhanSu: 'Lao động, biến động, chấm công trong kỳ', nhanSu: 'Hồ sơ người lao động và biến động nhân sự', chamCong: 'Chấm công theo ngày và tổng hợp tháng',
@@ -3811,7 +3828,7 @@ var TAB_AN_MENU = { tqAnNinh: 1, hoSo: 1, cuTru: 1, danhGia: 1, anNinh: 1, khach
 function tabTrenMenu(t) { return !TAB_AN_MENU[t] && !tabAn(t); }
 function tabAn(t) {
   if (TAB_AN[t]) return true;
-  if (t === 'banDoKho') return !S.laAdmin;   // 17/12/2026: bản đồ kho đang thử — chỉ Admin
+  if (t === 'banDoKho') return true;   // 18/12/2026: bản đồ kho nằm trong trang Bản đồ (lọc Kho, chỉ Admin)
   if (S.vaiTroHienThi === 'BAO_VE') return t !== 'anNinh2';   // 18/11/2026: Bảo vệ chỉ thấy tab An ninh
   if (t === 'sanLuong' && S.vaiTro) return !(coQuyen('sanLuong', 'XEM') || coQuyen('phieu', 'XEM'));   // tab Vườn cây = thẻ sản lượng + bảng phiếu
   if (t === 'phanQuyen' || t === 'taiKhoan' || t === 'phieuBase' || t === 'nguoiDung') return !S.laAdmin;
@@ -3896,7 +3913,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 427;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 428;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -7979,6 +7996,151 @@ function khVeTt() {
   el.innerHTML = h;
   $('khDuong').onclick = function () { dvChiDuong(_kh.map, tam, p.t); };
   $('khBo').onclick = function () { khChon(''); };
+}
+
+/* =====================================================================
+   TRANG BẢN ĐỒ GỘP (18/12/2026): 1 trang, dải lọc Chung / Lô / Kho / Dân cư / Văn phòng.
+   Lô = trang bản đồ lô cũ (bdKhoiLo); Kho = thẻ khThe mượn từ pBanDoKho (chỉ Admin);
+   Dân cư = thẻ bản đồ phòng ctThe mượn từ tab Cư trú (theo quyền cuTru); Chung / Văn phòng = bản đồ _bc nhiều lớp.
+   ===================================================================== */
+var BD_LOP = [['chung', 'Bản đồ chung'], ['lo', 'Lô'], ['kho', 'Kho nhà máy'], ['danCu', 'Dân cư'], ['vanPhong', 'Văn phòng']];
+var BC_LOP = [['lo', 'Lô cao su', '#7CFC7C'], ['kho', 'Kho – xưởng nhà máy', '#ffaa00'], ['danCu', 'Khu dân cư (phòng ở)', '#ffffff'], ['vp', 'Văn phòng / cơ sở', '#ffb300']];
+var _bc = { map: null, lop: {}, bat: null, chon: null, che: '', vuaVe: '' };
+function bdLopCo(k) { if (k === 'kho') return !!S.laAdmin; if (k === 'danCu') return !tabAn('cuTru'); return true; }
+function bdTraCt() {
+  var el = $('ctThe'), the = $('pCuTru');
+  if (el && el.parentNode !== the) { the.insertBefore(el, $('kpisCt')); el.style.display = ''; }
+}
+function bdMuon(id, hien) {
+  var el = $(id), kh = $('bdKhoiKhac');
+  if (hien) { if (el.parentNode !== kh) kh.appendChild(el); el.style.display = ''; }
+  else if (el.parentNode === kh) el.style.display = 'none';
+}
+function taiBanDo() {
+  var che = _bc.che;
+  if (!che) { try { che = localStorage.getItem('bdLop') || ''; } catch (e) { che = ''; } }
+  if (!che || !bdLopCo(che)) che = 'chung';
+  _bc.che = che;
+  $('bdLopChon').innerHTML = BD_LOP.filter(function (x) { return bdLopCo(x[0]); }).map(function (x) {
+    return '<button type="button" class="chip' + (x[0] === che ? ' on' : '') + '" aria-pressed="' + (x[0] === che) + '" data-bd-lop="' + x[0] + '">' + x[1] + '</button>';
+  }).join('');
+  $('bdLopChon').onclick = function (ev) {
+    var b = ev.target.closest('[data-bd-lop]'); if (!b) return;
+    _bc.che = b.getAttribute('data-bd-lop'); try { localStorage.setItem('bdLop', _bc.che); } catch (e) { /* */ }
+    taiBanDo();
+  };
+  $('bdKhoiLo').style.display = che === 'lo' ? '' : 'none';
+  $('bcThe').style.display = che === 'chung' || che === 'vanPhong' ? '' : 'none';
+  bdMuon('khThe', che === 'kho');
+  if (bdLopCo('danCu')) bdMuon('ctThe', che === 'danCu');
+  if (che === 'lo') taiBanDoLo();
+  else if (che === 'kho') taiBanDoKho();
+  else if (che === 'danCu') taiCuTru();
+  else bcVe(che);
+}
+function bcKieu(loai) {
+  return function (f) {
+    var p = f.properties || {}, chon = _bc.chon && _bc.chon.f === f;
+    if (loai === 'lo') return { color: '#7CFC7C', weight: 1, opacity: 0.7, fillColor: '#7CFC7C', fillOpacity: 0.05 };
+    if (loai === 'kho') { var m = KH_MAU[p.l] || '#fff'; return { color: chon ? '#ffd400' : m, weight: chon ? 4 : 2, fillColor: m, fillOpacity: 0.12, dashArray: p.l === 'BAI' || p.l === 'KHAC' ? '6 5' : null }; }
+    if (loai === 'vp') return { color: chon ? '#ffd400' : '#ffb300', weight: chon ? 4 : 3, fillColor: '#ffb300', fillOpacity: 0.1 };
+    return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : (p.l === 'DAY_PHONG' ? 1 : 1.2), opacity: p.l === 'DAY_PHONG' ? 0.5 : 0.85,
+             fill: p.l !== 'DAY_PHONG', fillColor: '#ffffff', fillOpacity: 0.12 };
+  };
+}
+function bcVe(che) {
+  $('bcTieuDe').textContent = che === 'vanPhong' ? 'Bản đồ văn phòng' : 'Bản đồ chung';
+  Promise.all([napLeaflet(), ctNapHinh(), bdLopCo('kho') ? khNapHinh() : Promise.resolve(null),
+    goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, luoi: 1 }).then(function (d) { return (d && d.luoi) || []; }).catch(function () { return []; })
+  ]).then(function (kq) {
+    if (!_bc.map) {
+      _bc.map = L.map('bcBanDo', { zoomControl: true, maxZoom: 21 });
+      var veTinh = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 18, attribution: 'Ảnh vệ tinh © Esri' });
+      var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap' });
+      veTinh.addTo(_bc.map);
+      L.control.layers({ 'Vệ tinh': veTinh, 'Bản đồ': osm }, null, { position: 'topright' }).addTo(_bc.map);
+      L.control.scale({ imperial: false }).addTo(_bc.map);
+      dvGanMap(_bc.map);
+      if (window.ResizeObserver) new ResizeObserver(function () { _bc.map.invalidateSize(); }).observe($('bcBanDo'));
+      _bc.map.on('click', function () { bcChon(null); });
+      var ganBam = function (loai) { return function (f, ly) {
+        var p = f.properties || {};
+        if (loai === 'vp') ly.bindTooltip(thoat(p.t), { permanent: true, direction: 'center', className: 'ct-nhan ct-nhan-ct' });
+        else if (loai !== 'lo' && p.l !== 'DAY_PHONG') ly.bindTooltip(thoat(loai === 'kho' ? p.t : (p.t || '')), { className: 'bd-tip', sticky: true });
+        if (loai !== 'lo' && p.l !== 'DAY_PHONG') ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); bcChon({ loai: loai, f: f, ly: ly }); });
+      }; };
+      var co = _ct.hinh.features.filter(function (f) { return CT_CO_SO[f.properties.l]; });
+      var dc = _ct.hinh.features.filter(function (f) { return !CT_CO_SO[f.properties.l]; });
+      _bc.lop.lo = L.geoJSON({ type: 'FeatureCollection', features: kq[3].map(function (g) { return { type: 'Feature', properties: {}, geometry: g }; }) },
+        { style: bcKieu('lo'), interactive: false, renderer: L.canvas() });
+      if (kq[2]) _bc.lop.kho = L.geoJSON({ type: 'FeatureCollection', features: kq[2].features.filter(function (f) { return !/^(O|LOI|CUA|DOAN)$/.test(f.properties.l); }) },
+        { style: bcKieu('kho'), onEachFeature: ganBam('kho') });
+      _bc.lop.danCu = L.geoJSON({ type: 'FeatureCollection', features: dc }, { style: bcKieu('danCu'), onEachFeature: ganBam('danCu') });
+      _bc.lop.vp = L.geoJSON({ type: 'FeatureCollection', features: co }, { style: bcKieu('vp'), onEachFeature: ganBam('vp') });
+    }
+    if (_bc.vuaVe !== che) {   // đổi Chung <-> Văn phòng: đặt lại lớp bật + khung nhìn
+      _bc.vuaVe = che;
+      _bc.bat = {};
+      BC_LOP.forEach(function (x) { if (_bc.lop[x[0]]) _bc.bat[x[0]] = che === 'chung' || x[0] === 'vp'; });
+      bcApLop();
+      var b = che === 'vanPhong' ? _bc.lop.vp.getBounds() : L.latLngBounds([]);
+      if (che !== 'vanPhong') BC_LOP.forEach(function (x) { var l = _bc.lop[x[0]]; if (l && x[0] !== 'lo' && l.getLayers().length) b.extend(l.getBounds()); });
+      setTimeout(function () { _bc.map.invalidateSize(); if (b.isValid()) _bc.map.fitBounds(b, { padding: [24, 24], maxZoom: 18 }); }, 60);
+    }
+    bcVeTt();
+  }).catch(function (e) { $('bcTt').innerHTML = '<div class="rong">' + thoat(e.message) + '</div>'; });
+}
+function bcApLop() {
+  $('bcLop').innerHTML = BC_LOP.filter(function (x) { return _bc.lop[x[0]]; }).map(function (x) {
+    return '<label><input type="checkbox" data-bc-lop="' + x[0] + '"' + (_bc.bat[x[0]] ? ' checked' : '') + '><i style="background:' + x[2] + '"></i>' + x[1] + '</label>';
+  }).join('') + '<span style="margin-left:auto" class="hs-phu">Bắc ở trên</span>';
+  $('bcLop').onchange = function (ev) { var k = ev.target.getAttribute('data-bc-lop'); if (!k) return; _bc.bat[k] = ev.target.checked; bcApLop(); };
+  BC_LOP.forEach(function (x) {
+    var l = _bc.lop[x[0]]; if (!l) return;
+    if (_bc.bat[x[0]] && !_bc.map.hasLayer(l)) l.addTo(_bc.map);
+    if (!_bc.bat[x[0]] && _bc.map.hasLayer(l)) _bc.map.removeLayer(l);
+  });
+  if (_bc.lop.vp && _bc.map.hasLayer(_bc.lop.vp)) _bc.lop.vp.bringToFront();
+}
+function bcChon(c) {
+  _bc.chon = c;
+  ['kho', 'danCu', 'vp'].forEach(function (k) { if (_bc.lop[k]) _bc.lop[k].setStyle(bcKieu(k)); });
+  bcVeTt();
+}
+function bcVeTt() {
+  var el = $('bcTt'), c = _bc.chon;
+  $('bcBanDo').parentNode.classList.toggle('co-chon', !!c);
+  if (!c) {
+    var vp = _bc.lop.vp ? _bc.lop.vp.getLayers() : [];
+    el.innerHTML = '<h4 style="font-size:15px">Văn phòng / cơ sở</h4><div class="bc-ds">' + vp.map(function (ly, i) {
+      return '<div><span>' + thoat(ly.feature.properties.t) + '</span><span style="display:flex;gap:4px"><button class="btn nho" type="button" data-bc-den="' + i + '">Đến</button>' +
+        '<button class="btn chinh nho" type="button" data-bc-duong="' + i + '">Chỉ đường</button></span></div>';
+    }).join('') + '</div><div class="ct-tong" style="margin-top:12px">' +
+      (_bc.lop.lo ? '<span>Lô cao su</span><b>' + soVN(_bc.lop.lo.getLayers().length, 0) + '</b>' : '') +
+      (_bc.lop.kho ? '<span>Kho – xưởng nhà máy</span><b>' + soVN(_bc.lop.kho.getLayers().length, 0) + '</b>' : '') +
+      '<span>Phòng ở có trên bản đồ</span><b>' + soVN(_bc.lop.danCu.getLayers().filter(function (l) { return l.feature.properties.l === 'PHONG'; }).length, 0) + '</b></div>' +
+      '<div class="hs-phu" style="margin-top:10px">Bấm vào một khu trên bản đồ để xem; muốn xem chi tiết từng lô / kho / phòng thì chọn bộ lọc tương ứng ở trên.</div>';
+    el.onclick = function (ev) {
+      var a = ev.target.closest('[data-bc-den],[data-bc-duong]'); if (!a) return;
+      var ly = vp[+(a.getAttribute('data-bc-den') || a.getAttribute('data-bc-duong'))];
+      if (a.hasAttribute('data-bc-den')) { _bc.map.flyToBounds(ly.getBounds(), { padding: [40, 40], maxZoom: 19, duration: 0.6 }); bcChon({ loai: 'vp', f: ly.feature, ly: ly }); }
+      else dvChiDuong(_bc.map, dvTam(ly.feature.geometry), ly.feature.properties.t);
+    };
+    return;
+  }
+  var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở' }[c.loai];
+  var mo = c.loai === 'kho' && bdLopCo('kho') ? 'kho' : c.loai === 'danCu' && bdLopCo('danCu') ? 'danCu' : '';
+  el.innerHTML = '<h4>' + thoat(p.t || '') + '</h4><div class="ct-dong"><span class="vi tap">' + ten + '</span></div>' +
+    (c.loai === 'kho' && p.lo !== undefined ? '<div style="margin-top:8px"><b>' + soVN(p.lo, 0) + '</b> lô theo sổ kho</div>' : '') +
+    '<div class="ct-nut"><button class="btn chinh nho" type="button" id="bcDuong">Chỉ đường tới đây</button>' +
+    (mo ? '<button class="btn nho" type="button" id="bcMo">Xem chi tiết</button>' : '') + '<button class="btn nho" type="button" id="bcBo">Bỏ chọn</button></div>';
+  el.onclick = null;
+  $('bcDuong').onclick = function () { dvChiDuong(_bc.map, dvTam(c.f.geometry), p.t); };
+  $('bcBo').onclick = function () { bcChon(null); };
+  if (mo) $('bcMo').onclick = function () {
+    _bc.che = mo; taiBanDo();
+    if (mo === 'kho') khNapHinh().then(function () { setTimeout(function () { khChon(p.k); if (_kh.lop) _kh.lop.eachLayer(function (l) { if (l.feature.properties.k === p.k) _kh.map.fitBounds(l.getBounds().pad(0.3)); }); }, 300); });
+  };
 }
 
 /** Khoảng ngày nhanh: tháng này / 30 ngày / năm nay / mùa vụ (01/04 – 31/03 năm sau). */
@@ -13792,7 +13954,7 @@ function taiTab() {
   else if (S.tab === 'taiKhoan') taiTaiKhoan();
   else if (S.tab === 'phieuBase') taiPhieuBaseCho();
   else if (S.tab === 'nguoiDung') taiNguoiDung();
-  else if (S.tab === 'banDoLo') taiBanDoLo();
+  else if (S.tab === 'banDoLo') taiBanDo();
   else if (S.tab === 'banDoKho') taiBanDoKho();
   else if (S.tab === 'baoCaoTD') taiBaoCaoTD();
   else if (S.tab === 'banLamViec') taiBanLamViec();
@@ -13929,7 +14091,7 @@ var NHOM_TAB = [
   // Tổng quan đầu trang = Báo cáo chỉ tiêu Tập đoàn; mỗi nhóm có trang tổng quan riêng ở đầu nhóm
   { id: 'banLamViec', ten: 'Bàn làm việc', tabs: ['banLamViec'] },   // trang chủ vai trò nhập / duyệt dữ liệu (BanLamViec.gs)
   { id: 'tongQuan', ten: 'Tổng quan', tabs: ['baoCaoTD'] },
-  { id: 'banDo', ten: 'Bản đồ', tabs: ['banDoLo', 'banDoKho'] },
+  { id: 'banDo', ten: 'Bản đồ', tabs: ['banDoLo'] },
   { id: 'sanLuong', ten: 'Sản lượng', tabs: ['tongQuan', 'sanLuong', 'tramCan', 'drc', 'slTheoCn', 'giaoKhoan', 'nangSuatVuon'] },
   // Nhân sự = nhân sự + chấm công + lương (đã gộp nhóm Lương cũ)
   { id: 'nhanSu', ten: 'Lao động tiền lương', tabs: ['tqNhanSu', 'nhanSu', 'chamCong', 'xepHang', 'xepLoai', 'khoMieng', 'slTheoCn', 'luong', 'heSoLuong'] },
@@ -13942,7 +14104,7 @@ var TEN_TAB = {
   chamCong: 'Chấm công', doiChieu: 'Đối chiếu', xepHang: 'Xếp hạng công nhân',
   nhanSu: 'Nhân sự', giaoKhoan: 'Giao khoán', slTheoCn: 'Sản lượng theo CN',
   khoMieng: 'Khô miệng cạo', xepLoai: 'Xếp loại', luong: 'Lương', baoCao: 'Xuất biểu mẫu', nangSuatVuon: 'Năng suất vườn cây',
-  phanQuyen: 'Phân quyền', taiKhoan: 'Tài khoản', phieuBase: 'Phiếu Base', banDoLo: 'Bản đồ lô', banDoKho: 'Bản đồ kho', baoCaoTD: 'Báo cáo Tập đoàn',
+  phanQuyen: 'Phân quyền', taiKhoan: 'Tài khoản', phieuBase: 'Phiếu Base', banDoLo: 'Bản đồ', banDoKho: 'Bản đồ kho', baoCaoTD: 'Báo cáo Tập đoàn',
   nguoiDung: 'Người dùng', banLamViec: 'Bàn làm việc', heSoLuong: 'Hệ số lương',
   hoSo: 'Hồ sơ & thẻ', cuTru: 'Cư trú & phòng ở', danhGia: 'Đánh giá & kỷ luật', anNinh: 'Cổng & kiểm soát', khach: 'Khách & nhà thầu', tqAnNinh: 'Tổng quan công ty', theId: 'Thẻ ID & QR', baoCaoAn: 'Báo cáo & thống kê', anNinhGL: 'Bàn trực (giả lập)', anNinh2: 'An ninh & cư trú'
 };
@@ -14159,6 +14321,7 @@ function chuyenTab(ten, nhomMoi) {
   $('pBanLamViec').style.display = (ten === 'banLamViec') ? '' : 'none';
   $('pHeSoLuong').style.display = (ten === 'heSoLuong') ? '' : 'none';
   an2DiChuyen(ten);
+  if (ten === 'cuTru') bdTraCt();   // bản đồ phòng đang mượn sang trang Bản đồ thì trả về
   ['tqAnNinh', 'hoSo', 'cuTru', 'danhGia', 'anNinh', 'anNinh2', 'anNinhGL', 'khach', 'theId', 'baoCaoAn'].forEach(function (t) { $('p' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (ten === t) ? '' : 'none'; });
   if (ten !== 'anNinh' && !(ten === 'anNinh2' && _an2.sub === 'qt')) anTatCam();
   if (ten !== 'banLamViec') dongKhungBlv();
@@ -18219,7 +18382,7 @@ $('ctXuat').onclick = function () {
     return [x.ten, x.doi, x.khu, x.sucChua, x.o.length, x.sucChua && x.o.length > x.sucChua ? 'Vượt sức chứa' : (x.o.length ? 'Đang sử dụng' : 'Phòng trống')];
   }));
 };
-$('pCuTru').addEventListener('click', function (ev) {
+function ctBamTrang(ev) {
   if (ev.target.closest('#ctTtPhong h4')) { $('ctBanDo').parentNode.classList.toggle('thu'); return; }   // thu / mở khung trượt (điện thoại)
   var bd = ev.target.closest('[data-ct-chon],[data-ct-bo],[data-ct-khai],[data-ct-khu],[data-ct-duong]');
   if (bd) {
@@ -18260,7 +18423,9 @@ $('pCuTru').addEventListener('click', function (ev) {
       nsBaoOkChung(r.trangThai === 'DA_DUYET' ? 'Đã chấp nhận chuyển phòng.' : 'Đã từ chối yêu cầu.'); taiCuTru();
     });
   }
-});
+}
+$('pCuTru').addEventListener('click', ctBamTrang);
+$('bdKhoiKhac').addEventListener('click', ctBamTrang);   // thẻ bản đồ phòng mượn sang trang Bản đồ
 function hsFormPhong(p) {
   var sua = !!p;
   hsMo(sua ? 'Phòng ' + p.ma : 'Thêm phòng ở', '<div id="hsFLoi"></div><div class="hs-form">' +
