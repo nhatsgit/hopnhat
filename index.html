@@ -3913,7 +3913,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 433;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 434;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -8058,7 +8058,7 @@ function bcKieu(loai) {
   return function (f) {
     var p = f.properties || {}, chon = _bc.chon && _bc.chon.f === f;
     if (loai === 'lo') return { color: '#7CFC7C', weight: 1, opacity: 0.7, fillColor: '#7CFC7C', fillOpacity: 0.05 };
-    if (loai === 'bhck') return chon ? Object.assign({}, BH_KIEU, { color: '#ffd400', weight: 3.5, dashArray: null }) : BH_KIEU;
+    if (loai === 'bhck') return chon ? BH_KIEU_CHON : BH_KIEU;
     if (loai === 'kho') { var m = KH_MAU[p.l] || '#fff'; return { color: chon ? '#ffd400' : m, weight: chon ? 4 : 2, fillColor: m, fillOpacity: 0.12, dashArray: p.l === 'BAI' || p.l === 'KHAC' ? '6 5' : null }; }
     if (loai === 'vp') return { color: chon ? '#ffd400' : '#ffb300', weight: chon ? 4 : 3, fillColor: '#ffb300', fillOpacity: 0.1 };
     return { color: chon ? '#ffd400' : '#ffffff', weight: chon ? 3 : (p.l === 'DAY_PHONG' ? 1 : 1.2), opacity: p.l === 'DAY_PHONG' ? 0.5 : 0.85,
@@ -8221,12 +8221,18 @@ function bhDienTich(g) {
   return tong / 10000;
 }
 var BH_KIEU = { color: '#ffb347', weight: 1.6, opacity: 0.95, fillColor: '#ffb347', fillOpacity: 0.1, dashArray: '5 4' };
+var BH_KIEU_CHON = { color: '#ffd400', weight: 4, opacity: 1, fillColor: '#ffd400', fillOpacity: 0.3, dashArray: null };
 function bhLop(onClick, renderer) {
   return L.geoJSON(_bh.hinh, {
     style: function () { return BH_KIEU; }, renderer: renderer,
     onEachFeature: function (f, ly) {
       ly.bindTooltip('BHCK · ' + thoat(f.properties.ma), { className: 'bd-tip', sticky: true });
-      ly.on('click', function (ev) { L.DomEvent.stopPropagation(ev); onClick(f, ly); });
+      ly.on('click', function (ev) {
+        L.DomEvent.stopPropagation(ev);
+        if (_bh.chon && _bh.chon !== ly) _bh.chon.setStyle(BH_KIEU);   // tô vàng lô đang chọn, trả lô cũ về
+        _bh.chon = ly; ly.setStyle(BH_KIEU_CHON); ly.bringToFront();
+        onClick(f, ly);
+      });
     }
   });
 }
@@ -8562,6 +8568,7 @@ function _bdTimLo(ma) {
 }
 
 function veChiTietLo(x) {
+  if (_bh.chon) { _bh.chon.setStyle(BH_KIEU); _bh.chon = null; }   // chọn lô CRCK2: bỏ tô lô BHCK
   var r = _bd.soLieu[x.maLo] || {}, s = (_bd.sl && _bd.sl.lo[x.maLo]) || {};
   var dong = function (a, b) { return '<tr><td>' + thoat(a) + '</td><td>' + b + '</td></tr>'; };
   $('bdChiTiet').className = '';
