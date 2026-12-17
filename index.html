@@ -3945,7 +3945,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 449;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 450;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -8138,7 +8138,7 @@ function bcKieu(loai) {
 }
 function bcVe(che) {
   $('bcTieuDe').textContent = che === 'vanPhong' ? 'Bản đồ văn phòng' : 'Bản đồ chung';
-  Promise.all([napLeaflet(), ctNapHinh(), bdLopCo('kho') ? khNapHinh() : Promise.resolve(null),
+  Promise.all([napLeaflet(), ctNapHinh(), khNapHinh().catch(function () { return null; }),   // nhà xưởng nhà máy: ai cũng thấy trên bản đồ chung; số lô kho chỉ Admin
     goiCache('banDoLo', { vaiTro: S.vaiTro, maDonVi: S.maDonVi }).then(function (d) { return (d && d.lo) || []; }).catch(function () { return []; }),   // lô đủ thuộc tính để bấm xem
     bhNap().catch(function () { return null; }),
     fetch('tru_so.geojson?v=2').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
@@ -8238,7 +8238,7 @@ function bcVeTt() {
   var p = c.f.properties, ten = { kho: 'Kho – xưởng nhà máy', danCu: 'Khu dân cư', vp: 'Văn phòng / cơ sở', bhck: 'Lô cao su BHCK', ts: 'Trụ sở công ty', lo: 'Lô cao su CRCK2' }[c.loai];
   var mo = c.loai === 'kho' && bdLopCo('kho') ? 'kho' : c.loai === 'danCu' && bdLopCo('danCu') ? 'danCu' : c.loai === 'lo' ? 'lo' : '';
   el.innerHTML = '<h4>' + thoat(p.t || '') + '</h4><div class="ct-dong"><span class="vi tap">' + ten + '</span></div>' +
-    (c.loai === 'kho' && p.lo !== undefined ? '<div style="margin-top:8px"><b>' + soVN(p.lo, 0) + '</b> lô theo sổ kho</div>' : '') +
+    (c.loai === 'kho' && p.lo !== undefined && bdLopCo('kho') ? '<div style="margin-top:8px"><b>' + soVN(p.lo, 0) + '</b> lô theo sổ kho</div>' : '') +
     (c.loai === 'bhck' ? bhTtHtml(c.f) : '') +
     (c.loai === 'lo' ? '<div class="ct-tong" style="margin-top:8px"><span>Tổ</span><b>' + thoat(p.to || '—') + '</b><span>Mã lô rừng</span><b>' + thoat(p.maLoRung || '—') + '</b>' +
       '<span>Diện tích theo bản đồ</span><b>' + soVN(bhDienTich(c.f.geometry), 2) + ' ha</b></div><div class="hs-phu" style="margin-top:6px">Giống, năm trồng, sản lượng: bấm <b>Xem chi tiết</b> (mở bản đồ Lô).</div>' : '') +
