@@ -1001,6 +1001,28 @@ tr[data-tx]:hover > td{background:var(--leaf-soft)}
 .blv-cham{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;flex-shrink:0}
 .blv-luong{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px 4px;padding:14px 0 4px}
 /* Tab An ninh mới (18/11/2026): thanh mục + lịch ra vào + báo cáo */
+/* 18/12/2026: tab Xuất – Nhập – Tồn (demo) */
+.xnt-dau{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.xnt-phu{font-size:13px;color:var(--ink-3);margin-top:2px}
+.xnt-demo{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--clay-soft);color:var(--clay)}
+.xnt-tde{font-weight:600;margin-bottom:10px}
+.xnt-so td,.xnt-so th{text-align:left}.xnt-so td.n,.xnt-so th.n{text-align:right;font-variant-numeric:tabular-nums}
+.xnt-so tr.phu td{color:var(--ink-3);font-size:13px}.xnt-so tr.tong td{font-weight:700;border-top:2px solid var(--line)}
+.xnt-so tr.xnt-do td{background:var(--clay-soft)}
+.xnt-chu{font-weight:600;vertical-align:top!important}
+.xnt-ma{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.xnt-lech{color:var(--clay);font-size:12px;font-weight:600}.xnt-dat{color:var(--leaf);font-weight:600}
+.xnt-canh{background:var(--clay-soft);color:var(--clay);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.xnt-nguon,.xnt-ghi{font-size:12.5px;color:var(--ink-3);margin:8px 2px 0}
+.xnt-chu-tl{display:flex;gap:16px;font-size:12.5px;color:var(--ink-3);margin-bottom:8px}.xnt-chu-tl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.xnt-thanh{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.xnt-ten{font-size:14px;font-weight:600}
+.xnt-hai>div{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:13px}.xnt-hai i{display:block;height:12px;border-radius:0 3px 3px 0;min-width:2px}
+.xnt-cot.nl,.xnt-hai i.nl{background:var(--leaf)}.xnt-cot.tp,.xnt-hai i.tp{background:var(--clay)}
+.xnt-tien{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 14px}.xnt-tien i{display:block;height:100%;background:var(--leaf)}
+.xnt-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.xnt-luoi div{display:flex;flex-direction:column;gap:2px}.xnt-luoi span{font-size:12px;color:var(--ink-3)}.xnt-luoi b{font-size:14px;font-weight:600}
+.xnt-buoc{margin:0;padding-left:20px}.xnt-buoc li{padding:8px 0;border-bottom:1px solid var(--line)}.xnt-buoc li span{display:block;font-size:13px;color:var(--ink-3)}
+@media (max-width:700px){.xnt-thanh{grid-template-columns:1fr;gap:4px}}
 .an2-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 16px;overflow-x:auto}
 .an2-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:inherit;font-weight:600;color:var(--ink-2);cursor:pointer;white-space:nowrap}
 .an2-tabs button.on{color:var(--leaf);border-bottom-color:var(--leaf)}
@@ -2401,6 +2423,8 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
 
     <!-- Tab Báo cáo chỉ tiêu Tập đoàn (action baoCaoTD, Cloud Run đọc BigQuery; chỉ đọc). Bộ lọc riêng cùng khuôn
          khung lọc chung: màn rộng luôn hiện, màn hẹp = nút dính đầu trang mở tấm trượt. -->
+    <section id="pXntKho" style="display:none"><div id="xntNoi"></div></section>
+
     <section id="pHeSoLuong" style="display:none">
       <div class="the" style="margin-bottom:16px">
         <div class="hsl-dau">
@@ -3422,10 +3446,10 @@ veNutTheme();
 var GD_MOI = /[?&]gd=moi\b/.test(location.search) ? (ghiLS('crck2_gd', 'moi'), true)
   : /[?&]gd=cu\b/.test(location.search) ? (ghiLS('crck2_gd', 'cu'), false) : docLS('crck2_gd') !== 'cu';
 var _gd = { menu: [] };
-var GD_HINH_NHOM = { banLamViec: 'viec', tongQuan: 'tq', banDo: 'bando', sanLuong: 'cay', nhanSu: 'nguoi', anNinhCuTru: 'khien', baoCao: 'baoCao', quanTri: 'khoa' };
+var GD_HINH_NHOM = { banLamViec: 'viec', tongQuan: 'tq', banDo: 'bando', sanLuong: 'cay', kho: 'kho', nhanSu: 'nguoi', anNinhCuTru: 'khien', baoCao: 'baoCao', quanTri: 'khoa' };
 // Biểu tượng từng trang trong menu trái (nét 24x24 cùng kiểu bộ giao diện; định nghĩa trong CRCK_CAU_HINH.hinh)
 var GD_HINH_TAB = {
-  banLamViec: 'viec', baoCaoTD: 'toaNha', banDoLo: 'bando', banDoKho: 'bando',
+  banLamViec: 'viec', baoCaoTD: 'toaNha', xntKho: 'kho', banDoLo: 'bando', banDoKho: 'bando',
   tongQuan: 'tq', sanLuong: 'cay', tramCan: 'can', drc: 'giot', slTheoCn: 'nguoiSo', giaoKhoan: 'giao', nangSuatVuon: 'tang',
   tqNhanSu: 'tq', nhanSu: 'nguoiNhom', chamCong: 'lichCheck', xepHang: 'cup', xepLoai: 'sao', khoMieng: 'nang', luong: 'tien', heSoLuong: 'heSo',
   tqAnNinh: 'tq', hoSo: 'hoSo', cuTru: 'nha', danhGia: 'danhGia', anNinh: 'qr', anNinh2: 'khien', anNinhGL: 'manHinh', khach: 'khach', theId: 'the', baoCaoAn: 'baoCao',
@@ -3452,6 +3476,7 @@ function batGdMoi() {
     chanMenu: 'Cao su Chư Sê – Kampong Thom', menu: _gd.menu,
     hinh: {
       viec: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/>',
+      kho: '<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8M7 17h10"/>',
       toaNha: '<path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7.5 8v.01M7.5 12v.01M7.5 16v.01M15.5 14v.01M15.5 17.5v.01"/>',
       hoSo: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
       manHinh: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2.5"/>',
@@ -3598,6 +3623,7 @@ var GD_MO_TA = {
   tqNhanSu: 'Lao động, biến động, chấm công trong kỳ', nhanSu: 'Hồ sơ người lao động và biến động nhân sự', chamCong: 'Chấm công theo ngày và tổng hợp tháng',
   xepHang: 'Xếp hạng công nhân theo sản lượng', xepLoai: 'Xếp loại A/B/C hằng tháng', khoMieng: 'Hỗ trợ khô miệng cạo theo tháng', luong: 'Bảng lương tháng và hồ sơ lương',
   heSoLuong: 'Đơn giá, xếp loại, bậc thuế dùng tính lương',
+  xntKho: 'Tồn nguyên liệu, thành phẩm, lô và xuất hàng (bản demo)',
   tqAnNinh: 'Tổng quan an ninh, cư trú toàn công ty', hoSo: 'Tra cứu hồ sơ, ảnh, thẻ QR người lao động và gia thuộc', cuTru: 'Phòng ở, xếp phòng, chuyển phòng',
   danhGia: 'Đánh giá kỹ năng, đạo đức và sổ kỷ luật', anNinh: 'Quét QR ra vào cổng, kiểm tra thẻ đột xuất', khach: 'Đăng ký khách, nhà thầu và thẻ khách',
   theId: 'Xem trước, in thẻ ID có mã QR', baoCaoAn: 'Báo cáo, thống kê an ninh và cư trú',
@@ -3693,6 +3719,7 @@ var LENH_DOC = {
   xuHuongThang: 1, chiPhiLuongTongHop: 1, soSanLuong: 1, tramCan: 1, drcNgay: 1, danhSachScada: 1, keHoachCan: 1, vapidKey: 1, thongBaoDs: 1,
   xemPhieuBase: 1,   // 17/10/2026: xem trước khi đẩy phiếu sản lượng lên Base — Cloud Run (Apps Script ~20 giây)
   hsTongQuan: 1, hsXuatCong: 1, hsDanhSach: 1, hsChiTiet: 1, hsCuTru: 1, hsDanhGia: 1, hsAnNinh: 1, hsAnh: 1, hsTraMa: 1, hsDsCong: 1, hsSuKienCamera: 1, hsAnhCamera: 1, hsDsTramCamera: 1, hsLichAnNinh: 1, hsCaTruc: 1, hsNgayLe: 1, hsDsMat: 1,   // 31/10/2026: an ninh & cư trú (lib/ho_so.js)
+  xntKho: 1,       // 18/12/2026: Xuất – Nhập – Tồn kho nhà máy (demo, lib/ho_so.js, chỉ Admin)
   heSoLuong: 1,    // 26/10/2026: tab Hệ số lương (HeSoLuong.gs) — đọc Sheet trên Cloud Run, ghi qua Apps Script
   banLamViec: 1,   // 26/10/2026: Bàn làm việc — Cloud Run đọc Sheet (có dòng chờ duyệt) cho mọi vai trò
   truyXuat: 1, lichSu: 1,   // 22/10/2026: truy xuất nguồn gốc + lịch sử chỉnh sửa (TruyXuat.gs)
@@ -3860,7 +3887,8 @@ var TAB_AN_MENU = { tqAnNinh: 1, hoSo: 1, cuTru: 1, danhGia: 1, anNinh: 1, khach
 function tabTrenMenu(t) { return !TAB_AN_MENU[t] && !tabAn(t); }
 function tabAn(t) {
   if (TAB_AN[t]) return true;
-  if (t === 'banDoKho') return true;   // 18/12/2026: bản đồ kho nằm trong trang Bản đồ (lọc Kho, chỉ Admin)
+  if (t === 'banDoKho') return true;
+  if (t === 'xntKho') return !S.laAdmin;   // 18/12/2026: demo Xuất – Nhập – Tồn chỉ Admin   // 18/12/2026: bản đồ kho nằm trong trang Bản đồ (lọc Kho, chỉ Admin)
   if (S.vaiTroHienThi === 'BAO_VE') return t !== 'anNinh2';   // 18/11/2026: Bảo vệ chỉ thấy tab An ninh
   if (t === 'sanLuong' && S.vaiTro) return !(coQuyen('sanLuong', 'XEM') || coQuyen('phieu', 'XEM'));   // tab Vườn cây = thẻ sản lượng + bảng phiếu
   if (t === 'phanQuyen' || t === 'taiKhoan' || t === 'phieuBase' || t === 'nguoiDung') return !S.laAdmin;
@@ -3945,7 +3973,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 451;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 452;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -14004,7 +14032,7 @@ function capNhatHienBoLoc() {
   var duoc = LOC_THEO_TAB[S.tab] || LOC_THEO_TAB.tongQuan;
   // Tab Nhân sự không liên quan khoảng ngày / loại mủ / công nhân: ẩn cả khung lọc và nút gạt duyệt
   var laNS = S.tab === 'nhanSu';
-  var anLoc = laNS || S.tab === 'baoCao' || S.tab === 'nangSuatVuon' || S.tab === 'phanQuyen' || S.tab === 'taiKhoan' || S.tab === 'phieuBase' || S.tab === 'nguoiDung' || S.tab === 'banDoLo' || S.tab === 'banDoKho' || S.tab === 'baoCaoTD' || S.tab === 'banLamViec' || S.tab === 'heSoLuong' || !!HS_TAB[S.tab];   // tab có bộ lọc riêng: ẩn khung lọc chung + nút mở bộ lọc trên điện thoại
+  var anLoc = laNS || S.tab === 'baoCao' || S.tab === 'nangSuatVuon' || S.tab === 'phanQuyen' || S.tab === 'taiKhoan' || S.tab === 'phieuBase' || S.tab === 'nguoiDung' || S.tab === 'banDoLo' || S.tab === 'banDoKho' || S.tab === 'baoCaoTD' || S.tab === 'banLamViec' || S.tab === 'heSoLuong' || S.tab === 'xntKho' || !!HS_TAB[S.tab];   // tab có bộ lọc riêng: ẩn khung lọc chung + nút mở bộ lọc trên điện thoại
   var theoThang = S.tab === 'slTheoCn' || S.tab === 'luong' || S.tab === 'khoMieng' || S.tab === 'xepLoai';    // tab tính theo tháng: bỏ lọc khoảng ngày
   $('khungBoLocChung').style.display = anLoc ? 'none' : '';
   $('nutThuGonLoc').style.display = anLoc ? 'none' : '';
@@ -14016,7 +14044,7 @@ function capNhatHienBoLoc() {
   $('khungLocKy').style.display = theoThang ? '' : 'none';
   $('slKy').style.display = S.tab === 'slTheoCn' ? '' : 'none';
   $('lgKy').style.display = (S.tab === 'luong' || S.tab === 'khoMieng' || S.tab === 'xepLoai') ? '' : 'none';
-  $('gatTrangThai').style.display = (laNS || S.tab === 'banLamViec' || S.tab === 'heSoLuong' || !!HS_TAB[S.tab] || (S.toanCongTy && !S.laAdmin)) ? 'none' : '';
+  $('gatTrangThai').style.display = (laNS || S.tab === 'banLamViec' || S.tab === 'heSoLuong' || S.tab === 'xntKho' || !!HS_TAB[S.tab] || (S.toanCongTy && !S.laAdmin)) ? 'none' : '';
   for (var k in KHUNG_LOC) {
     var el = $(KHUNG_LOC[k]);
     if (!el) continue;
@@ -14195,6 +14223,7 @@ function taiTab() {
   else if (S.tab === 'baoCaoTD') taiBaoCaoTD();
   else if (S.tab === 'banLamViec') taiBanLamViec();
   else if (S.tab === 'heSoLuong') taiHeSoLuong();
+  else if (S.tab === 'xntKho') taiXnt();
   else if (HS_TAB[S.tab]) HS_TAB[S.tab]();
 }
 
@@ -14328,6 +14357,7 @@ var NHOM_TAB = [
   { id: 'banLamViec', ten: 'Bàn làm việc', tabs: ['banLamViec'] },   // trang chủ vai trò nhập / duyệt dữ liệu (BanLamViec.gs)
   { id: 'tongQuan', ten: 'Tổng quan', tabs: ['baoCaoTD'] },
   { id: 'banDo', ten: 'Bản đồ', tabs: ['banDoLo'] },
+  { id: 'kho', ten: 'Kho nhà máy', tabs: ['xntKho'] },   // 18/12/2026: demo Xuất – Nhập – Tồn (chỉ Admin)
   { id: 'sanLuong', ten: 'Sản lượng', tabs: ['tongQuan', 'sanLuong', 'tramCan', 'drc', 'slTheoCn', 'giaoKhoan', 'nangSuatVuon'] },
   // Nhân sự = nhân sự + chấm công + lương (đã gộp nhóm Lương cũ)
   { id: 'nhanSu', ten: 'Lao động tiền lương', tabs: ['tqNhanSu', 'nhanSu', 'chamCong', 'xepHang', 'xepLoai', 'khoMieng', 'slTheoCn', 'luong', 'heSoLuong'] },
@@ -14341,13 +14371,14 @@ var TEN_TAB = {
   nhanSu: 'Nhân sự', giaoKhoan: 'Giao khoán', slTheoCn: 'Sản lượng theo CN',
   khoMieng: 'Khô miệng cạo', xepLoai: 'Xếp loại', luong: 'Lương', baoCao: 'Xuất biểu mẫu', nangSuatVuon: 'Năng suất vườn cây',
   phanQuyen: 'Phân quyền', taiKhoan: 'Tài khoản', phieuBase: 'Phiếu Base', banDoLo: 'Bản đồ', banDoKho: 'Bản đồ kho', baoCaoTD: 'Báo cáo Tập đoàn',
-  nguoiDung: 'Người dùng', banLamViec: 'Bàn làm việc', heSoLuong: 'Hệ số lương',
+  nguoiDung: 'Người dùng', banLamViec: 'Bàn làm việc', heSoLuong: 'Hệ số lương', xntKho: 'Xuất – Nhập – Tồn',
   hoSo: 'Hồ sơ & thẻ', cuTru: 'Cư trú & phòng ở', danhGia: 'Đánh giá & kỷ luật', anNinh: 'Cổng & kiểm soát', khach: 'Khách & nhà thầu', tqAnNinh: 'Tổng quan công ty', theId: 'Thẻ ID & QR', baoCaoAn: 'Báo cáo & thống kê', anNinhGL: 'Bàn trực (giả lập)', anNinh2: 'An ninh & cư trú'
 };
 /** 1 icon (SVG nét, currentColor) đại diện mỗi nhóm — vẽ tay, khỏi phụ thuộc thư viện ngoài. */
 var ICON_NHOM = {
   banLamViec: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="14" rx="2"/><path d="M6.5 8l1.5 1.5 3-3M6.5 13.5h7"/></svg>',
   tongQuan: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="6" height="6" rx="1"/><rect x="11.5" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="11.5" width="6" height="6" rx="1"/><rect x="11.5" y="11.5" width="6" height="6" rx="1"/></svg>',
+  kho: _svgNet('<path d="M2.5 17V8l7.5-4.5L17.5 8v9"/><path d="M6 17v-6h8v6M6 14h8"/>'),
   banDo: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 5 7.5 3l5 2 5-2v12l-5 2-5-2-5 2z"/><path d="M7.5 3v12M12.5 5v12"/></svg>',
   sanLuong: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="17" x2="4" y2="10"/><line x1="10" y1="17" x2="10" y2="5"/><line x1="16" y1="17" x2="16" y2="12"/></svg>',
   nhanSu: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="6" r="2.6"/><path d="M2.5 17c0-3 2-4.8 4.5-4.8s4.5 1.8 4.5 4.8"/><circle cx="14.5" cy="7" r="2.1"/><path d="M12.8 12.6c.5-.2 1.1-.3 1.7-.3 2.2 0 3.8 1.5 3.8 4"/></svg>',
@@ -14363,6 +14394,7 @@ function _svgNet(d) {
 }
 var ICON_TAB = {
   banLamViec: ICON_NHOM.banLamViec,
+  xntKho: _svgNet('<path d="M2.5 17V8l7.5-4.5L17.5 8v9"/><path d="M6 17v-6h8v6M6 14h8"/>'),
   heSoLuong: _svgNet('<path d="M4 16V9M8 16V6M12 16v-4M16 16V4"/><path d="M3 16.5h14"/>'),
   hoSo: _svgNet('<rect x="2.5" y="4" width="15" height="12" rx="1.5"/><circle cx="7" cy="9" r="1.8"/><path d="M4.5 13.5c.4-1.4 1.3-2 2.5-2s2.1.6 2.5 2M11.5 8h4M11.5 11h3"/>'),
   cuTru: _svgNet('<path d="M2.5 9 10 3l7.5 6"/><path d="M4.5 7.6V17h11V7.6"/><path d="M8 17v-4.5h4V17"/>'),
@@ -14556,6 +14588,7 @@ function chuyenTab(ten, nhomMoi) {
   $('pBaoCaoTD').style.display = (ten === 'baoCaoTD') ? '' : 'none';
   $('pBanLamViec').style.display = (ten === 'banLamViec') ? '' : 'none';
   $('pHeSoLuong').style.display = (ten === 'heSoLuong') ? '' : 'none';
+  $('pXntKho').style.display = (ten === 'xntKho') ? '' : 'none';
   an2DiChuyen(ten);
   if (ten === 'cuTru') bdTraCt();   // bản đồ phòng đang mượn sang trang Bản đồ thì trả về
   ['tqAnNinh', 'hoSo', 'cuTru', 'danhGia', 'anNinh', 'anNinh2', 'anNinhGL', 'khach', 'theId', 'baoCaoAn'].forEach(function (t) { $('p' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (ten === t) ? '' : 'none'; });
@@ -21568,6 +21601,153 @@ function anTatCam() {
   _hs.cam = null;
   if ($('anCam')) { $('anCam').style.display = 'none'; $('anBatCam').textContent = '📷 Bật camera quét QR'; }
 }
+
+/* =====================================================================
+   18/12/2026: Tab Xuất – Nhập – Tồn kho nhà máy (BẢN DEMO, chỉ Admin)
+   Đọc: lệnh xntKho (Cloud Run, lib/ho_so.js) — mọi số liệu, quy ước mã lô, nguồn nằm ở repo API riêng tư; trang này không chứa số liệu.
+   Tồn = đầu kỳ + nhập − xuất, tính lại trên trang và báo dòng lệch so với báo cáo.
+   Mã lô: năm · chữ cái (bảng d.chuLo) · chuyền 6T/3T · tháng · số lô.
+   ===================================================================== */
+var _xnt = { d: null, sub: 'tq', loc: '' };
+var XNT_TAB = [['tq', 'Tổng quan'], ['nl', 'Nguyên liệu'], ['cb', 'Chế biến & lô'], ['tp', 'Thành phẩm'], ['xuat', 'Xuất hàng'], ['ct', 'Chứng từ']];
+function xntMaLo(ma, bang) {
+  var m = /^(\d{2})?([A-Z]{1,2})(NL)?([36])(\d{2})(\d+)$/.exec(String(ma || '').replace(/[-\s]/g, ''));
+  if (!m) return null;
+  var chu = m[2].slice(-1);
+  return { nam: m[1] ? '20' + m[1] : '', chu: m[2], chuHang: (bang || {})[chu] || '', ngoaiLe: !!m[3] || m[2].length > 1, chuyen: m[4] + 'T', thang: +m[5], so: +m[6] };
+}
+function xntT(n, le) { return n ? soVN(n, le == null ? 3 : le) : '–'; }
+function taiXnt() {
+  var el = $('xntNoi');
+  if (_xnt.d) return veXnt();
+  el.innerHTML = '<div class="the" style="padding:24px">Đang tải…</div>';
+  goiAPI('xntKho', hsP({}), 45000).then(function (d) { _xnt.d = d; veXnt(); })
+    .catch(function (e) { el.innerHTML = '<div class="the" style="padding:20px;color:var(--clay)">' + thoat(e.message) + '</div>'; });
+}
+function veXnt() {
+  var d = _xnt.d, el = $('xntNoi');
+  var h = '<div class="xnt-dau"><div><h3 class="tieude-muc" style="margin:0">Xuất – Nhập – Tồn kho nhà máy</h3>' +
+    '<div class="xnt-phu">Số liệu đến hết ngày ' + thoat(d.ngay) + ' · đơn vị: tấn quy khô</div></div><span class="xnt-demo">Bản demo</span></div>' +
+    '<div class="an2-tabs">' + XNT_TAB.map(function (t) { return '<button data-xnt-sub="' + t[0] + '" class="' + (_xnt.sub === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  h += ({ tq: xntTq, nl: xntNl, cb: xntCb, tp: xntTp, xuat: xntXuat, ct: xntCt })[_xnt.sub](d);
+  h += '<div class="xnt-ghi">' + thoat(d.ghiChu) + '</div>';
+  el.innerHTML = h;
+  // Căn phải cột số: ô chỉ có số / % / gạch ngang; tiêu đề theo ô cùng cột ở dòng đầu
+  el.querySelectorAll('.xnt-so').forEach(function (t) {
+    t.querySelectorAll('td').forEach(function (td) { if (/^[\d.,%–\s]+$/.test(td.textContent.replace(/tính ra/, '')) && !td.classList.contains('xnt-l')) td.classList.add('n'); });
+    var r = t.tBodies[0] && t.tBodies[0].rows[0], th = t.tHead ? t.tHead.rows[0].cells : [];
+    if (r) for (var i = 0; i < th.length; i++) if (r.cells[i] && r.cells[i].classList.contains('n')) th[i].classList.add('n');
+  });
+}
+function xntCong(ds, chu, i) { return ds.filter(function (r) { return !chu || r[0] === chu; }).reduce(function (s, r) { return s + (r[i] || 0); }, 0); }
+function xntTq(d) {
+  var chu = Object.keys(d.chuHang), maxT = 0;
+  var dong = chu.map(function (c) { var a = xntCong(d.nl, c, 7), b = xntCong(d.tp, c, 7); maxT = Math.max(maxT, a, b); return [c, a, b]; });
+  var kh = d.keHoach.reduce(function (s, r) { return [s[0] + r[1], s[1] + r[2], s[2] + r[3], s[3] + r[4]]; }, [0, 0, 0, 0]);
+  var xT12 = xntCong(d.tp, '', 5);
+  var h = '<div class="kpis gian" style="--cot:4;margin-bottom:16px">' +
+    the_kpi('Tồn nguyên liệu', soVN(d.tongNl, 1), 'tấn', 'chờ chế biến, cả 4 chủ hàng') +
+    the_kpi('Tồn thành phẩm', soVN(d.tongTp, 1), 'tấn', '≈ ' + soVN(d.tongTp / 5.04, 0) + ' lô 5,04 tấn') +
+    the_kpi('Chế biến tháng 12', soVN(kh[1], 1), 'tấn', 'đạt ' + soVN(kh[1] / kh[0] * 100, 1) + '% kế hoạch tháng') +
+    the_kpi('Xuất tháng 12', soVN(xT12, 1), 'tấn', 'luỹ kế năm ' + soVN(xntCong(d.tp, '', 6), 0) + ' tấn') + '</div>';
+  h += '<div class="the" style="padding:16px;margin-bottom:16px"><div class="xnt-tde">Tồn kho theo chủ hàng</div><div class="xnt-chu-tl"><span><i class="xnt-cot nl"></i>Nguyên liệu</span><span><i class="xnt-cot tp"></i>Thành phẩm</span></div>' +
+    dong.map(function (r) {
+      return '<div class="xnt-thanh"><div class="xnt-ten">' + thoat(d.chuHang[r[0]]) + '</div><div class="xnt-hai">' +
+        '<div><i class="nl" style="width:' + (r[1] / maxT * 100).toFixed(1) + '%"></i><b>' + xntT(r[1], 1) + '</b></div>' +
+        '<div><i class="tp" style="width:' + (r[2] / maxT * 100).toFixed(1) + '%"></i><b>' + xntT(r[2], 1) + '</b></div></div></div>';
+    }).join('') + '</div>';
+  h += '<div class="the" style="padding:16px"><div class="xnt-tde">Tiến độ chế biến 2026 (BCCB 14/12)</div><div class="cuon"><table class="bang-hsl xnt-so"><thead><tr><th>Chủ hàng</th><th>KH tháng 12</th><th>Thực hiện</th><th>%</th><th>KH năm</th><th>Luỹ kế năm</th><th>%</th></tr></thead><tbody>' +
+    d.keHoach.map(function (r) { return '<tr><td>' + thoat(d.chuHang[r[0]]) + '</td><td>' + xntT(r[1]) + '</td><td>' + xntT(r[2]) + '</td><td>' + soVN(r[2] / r[1] * 100, 1) + '%</td><td>' + soVN(r[3], 0) + '</td><td>' + xntT(r[4]) + '</td><td>' + xntPt(r[4] / r[3] * 100) + '</td></tr>'; }).join('') +
+    '<tr class="tong"><td>Tổng</td><td>' + xntT(kh[0]) + '</td><td>' + xntT(kh[1]) + '</td><td>' + soVN(kh[1] / kh[0] * 100, 1) + '%</td><td>' + soVN(kh[2], 0) + '</td><td>' + xntT(kh[3]) + '</td><td>' + soVN(kh[3] / kh[2] * 100, 1) + '%</td></tr></tbody></table></div></div>';
+  return h;
+}
+function xntPt(p) { return '<span class="' + (p >= 100 ? 'xnt-dat' : '') + '">' + soVN(p, 1) + '%</span>'; }
+/** Bảng XNT chung: cột [chủ, dòng, đầu, nhập, (cột phụ), xuất, LK xuất, tồn báo cáo]; tồn tính = đầu + nhập − xuất. */
+function xntBang(d, ds, tenNhap, tenPhu) {
+  var lech = 0;
+  var h = '<div class="cuon"><table class="bang-hsl xnt-so"><thead><tr><th>Chủ hàng</th><th class="xnt-l">Loại</th><th>Tồn đầu kỳ</th><th>' + tenNhap + '</th><th>' + tenPhu + '</th><th>Xuất T12</th><th>LK xuất 2026</th><th>Tồn cuối kỳ</th></tr></thead><tbody>';
+  Object.keys(d.chuHang).forEach(function (c) {
+    var dsC = ds.filter(function (r) { return r[0] === c; });
+    if (!dsC.length) return;
+    dsC.forEach(function (r, i) {
+      var tinh = r[2] + r[3] - r[5], sai = Math.abs(tinh - r[7]) > 0.002;
+      if (sai) lech++;
+      h += '<tr' + (sai ? ' class="xnt-do"' : '') + '>' + (i ? '' : '<td rowspan="' + (dsC.length + 1) + '" class="xnt-chu">' + thoat(d.chuHang[c]) + '</td>') + '<td class="xnt-l">' + thoat(r[1]) + '</td><td>' + xntT(r[2]) + '</td><td>' + xntT(r[3]) + '</td><td>' + xntT(r[4]) + '</td><td>' + xntT(r[5]) + '</td><td>' + xntT(r[6]) + '</td><td><b>' + xntT(r[7]) + '</b>' +
+        (sai ? '<div class="xnt-lech" title="Đầu kỳ + nhập − xuất">tính ra ' + xntT(tinh) + '</div>' : '') + '</td></tr>';
+    });
+    h += '<tr class="phu"><td class="xnt-l">Cộng</td>' + [2, 3, 4, 5, 6, 7].map(function (i) { return '<td>' + xntT(xntCong(dsC, '', i)) + '</td>'; }).join('') + '</tr>';
+  });
+  h += '<tr class="tong"><td colspan="2">Tổng cộng</td>' + [2, 3, 4, 5, 6, 7].map(function (i) { return '<td>' + xntT(xntCong(ds, '', i)) + '</td>'; }).join('') + '</tr></tbody></table></div>';
+  return { h: h, lech: lech };
+}
+function xntNl(d) {
+  var b = xntBang(d, d.nl.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]]; }), 'Nhập T12', 'LK nhập 2026');
+  return (b.lech ? '<div class="xnt-canh">Có ' + b.lech + ' dòng tồn cuối kỳ khác với đầu kỳ + nhập − xuất (dòng tô đỏ). Cần nhà máy giải thích.</div>' : '') +
+    '<div class="the" style="padding:16px">' + b.h + '</div>' +
+    '<div class="xnt-nguon">Nguồn: ' + thoat(d.nguonNl || '') + '. Khi chạy thật: nhập = phiếu cân × DRC (Trạm cân, DRC thật), xuất chế biến = BCCB hằng ngày.</div>';
+}
+function xntTp(d) {
+  var b = xntBang(d, d.tp, 'NT nhập kho T12', 'Chờ NTNK');
+  return '<div class="the" style="padding:16px">' + b.h + '</div>' +
+    '<div class="xnt-nguon">Nguồn: ' + thoat(d.nguonTp || '') + '. "Chờ NTNK" = đã chế biến, chưa nghiệm thu nhập kho (chưa tính vào tồn). 1 lô = 144 bành × 35 kg = 5,04 tấn.</div>';
+}
+function xntCb(d) {
+  var q = _xnt.loc.trim().toUpperCase();
+  var lo = d.lo.filter(function (l) { return !q || l.ma.indexOf(q) > -1; });
+  var dat = function (l) { return l.ban <= 0.08 && l.tro <= 0.6 && l.bh <= 0.8 && l.dam <= 0.6 && l.po >= 30 && l.pri >= 60; };
+  var h = '<div class="the" style="padding:16px;margin-bottom:16px"><div class="xnt-tde">Nhật ký chế biến (BCCB) — chủ hàng và dải lô trong ngày</div><div class="cuon"><table class="bang-hsl xnt-so"><thead><tr><th>Ngày</th><th>Chủ hàng</th><th>Chuyền</th><th>Tấn</th><th>Dải lô</th><th>Số lô ước</th></tr></thead><tbody>' +
+    d.cheBien.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + thoat(d.chuHang[r[1]]) + '</td><td>' + r[2] + '</td><td>' + xntT(r[3]) + '</td><td class="xnt-ma">' + thoat(r[4]) + '</td><td>' + soVN(Math.ceil(r[3] / 5.04 - 0.05), 0) + '</td></tr>'; }).join('') +
+    '</tbody></table></div><div class="xnt-nguon" style="margin:8px 0 0">' + thoat(d.chuLoGhi || '') + '</div></div>';
+  h += '<div class="the" style="padding:16px"><div class="xnt-dau" style="margin-bottom:10px"><div class="xnt-tde" style="margin:0">Lô thành phẩm và kết quả kiểm nghiệm</div>' +
+    '<input class="o" id="xntTimLo" placeholder="Tìm mã lô, vd J612" value="' + thoat(_xnt.loc) + '" style="width:200px"></div>' +
+    '<div class="cuon"><table class="bang-hsl xnt-so"><thead><tr><th>Mã lô</th><th>Chủ hàng</th><th>Chuyền</th><th>Ngày SX</th><th>Tấn</th><th>Chất bẩn</th><th>Tro</th><th>Bay hơi</th><th>Nitơ</th><th>Po</th><th>PRI</th><th>Mooney</th><th>CSR 10</th></tr></thead><tbody>' +
+    lo.map(function (l) {
+      var m = xntMaLo(l.ma, d.chuLo) || {};
+      return '<tr><td class="xnt-ma">' + thoat(l.ma) + '</td><td>' + thoat(d.chuHang[m.chuHang] || '?') + '</td><td>' + (m.chuyen || '') + '</td><td>' + thoat(l.ngay) + '</td><td>' + xntT(l.kl, 2) + '</td><td>' + soVN(l.ban, 3) + '</td><td>' + soVN(l.tro, 3) + '</td><td>' + soVN(l.bh, 2) + '</td><td>' + soVN(l.dam, 2) + '</td><td>' + soVN(l.po, 1) + '</td><td>' + soVN(l.pri, 1) + '</td><td>' + (l.ml ? soVN(l.ml, 1) : '–') + '</td><td>' + (dat(l) ? '<span class="xnt-dat">Đạt</span>' : '<span class="xnt-lech">Xem lại</span>') + '</td></tr>';
+    }).join('') + '</tbody></table></div><div class="xnt-nguon" style="margin:8px 0 0">' + thoat(d.loNguon) + ' · ' + lo.length + ' lô · ' + xntT(lo.reduce(function (s, l) { return s + l.kl; }, 0), 2) + ' tấn. Ngưỡng CSR 10 (TCVN 3769): chất bẩn ≤ 0,08 · tro ≤ 0,6 · bay hơi ≤ 0,8 · nitơ ≤ 0,6 · Po ≥ 30 · PRI ≥ 60.</div></div>';
+  return h;
+}
+function xntXuat(d) {
+  var h = d.hopDong.map(function (k) {
+    var da = d.xuat.filter(function (x) { return x[3].indexOf(k.so) === 0; }).reduce(function (s, x) { return s + x[4]; }, 0), pt = Math.min(100, da / k.kl * 100);
+    return '<div class="the" style="padding:16px;margin-bottom:16px"><div class="xnt-dau"><div><div class="xnt-tde" style="margin:0">Hợp đồng ' + thoat(k.so) + ' · ' + thoat(k.phuLuc) + '</div><div class="xnt-phu">' + thoat(k.ben) + ' · ký ' + thoat(k.ngay) + '</div></div>' +
+      '<div style="text-align:right"><b style="font-size:20px">' + soVN(da, 0) + '</b> / ' + soVN(k.kl, 0) + ' tấn</div></div>' +
+      '<div class="xnt-tien"><i style="width:' + pt.toFixed(1) + '%"></i></div>' +
+      '<div class="xnt-luoi">' + [['Hàng', k.hang], ['Đơn giá', soVN(k.gia, 2) + ' USD/tấn'], ['Cách tính giá', k.giaGhi], ['Giá trị', soVN(k.kl * k.gia, 0) + ' USD'], ['Giao hàng', k.giao], ['Thanh toán', k.tt], ['Chất lượng', k.cl]]
+        .map(function (o) { return '<div><span>' + o[0] + '</span><b>' + thoat(o[1]) + '</b></div>'; }).join('') + '</div></div>';
+  }).join('');
+  h += '<div class="the" style="padding:16px"><div class="xnt-tde">Phiếu xuất kho thành phẩm</div><div class="cuon"><table class="bang-hsl xnt-so"><thead><tr><th>Ngày</th><th>Chứng từ</th><th>Chủ hàng</th><th>Hợp đồng</th><th>Tấn</th><th>Số lô</th><th>Vận chuyển</th><th>Nhận hàng</th></tr></thead><tbody>' +
+    d.xuat.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + thoat(x[1]) + '</td><td>' + thoat(d.chuHang[x[2]]) + '</td><td>' + thoat(x[3]) + '</td><td>' + xntT(x[4]) + '</td><td>' + soVN(x[4] / 5.04, 1) + '</td><td>' + thoat(x[5]) + '</td><td>' + thoat(x[6]) + '</td></tr>'; }).join('') +
+    '</tbody></table></div><div class="xnt-canh" style="margin:10px 0 0">Còn thiếu: bảng kê lô / số xe của từng chuyến — phiếu chỉ ghi tổng tấn.' + xntDoiXuat(d) + '</div></div>';
+  return h;
+}
+/** So tổng phiếu xuất có trong demo với cột Xuất T12 của báo cáo tồn, theo chủ hàng. */
+function xntDoiXuat(d) {
+  return Object.keys(d.chuHang).map(function (c) {
+    var phieu = d.xuat.filter(function (x) { return x[2] === c; }).reduce(function (s, x) { return s + x[4]; }, 0);
+    var bc = xntCong(d.tp, c, 5);
+    return phieu && Math.abs(bc - phieu) > 0.01 ? ' Báo cáo tồn ghi ' + d.chuHang[c] + ' xuất T12 = ' + xntT(bc) + ' tấn, các phiếu trên cộng ' + xntT(phieu) + ' tấn (lệch ' + xntT(bc - phieu) + ').' : '';
+  }).join('');
+}
+function xntCt(d) {
+  var n = d.nhapNl;
+  return '<div class="the" style="padding:16px;margin-bottom:16px"><div class="xnt-tde">Nhập kho nguyên liệu ' + thoat(n.chu) + ' · kỳ ' + thoat(n.ky) + '</div>' +
+    '<div class="cuon"><table class="bang-hsl xnt-so"><thead><tr><th>Đội</th><th>Mủ đông chén quy khô</th><th>Mủ dây quy khô</th><th>Cộng</th></tr></thead><tbody>' +
+    n.doi.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + xntT(r[1]) + '</td><td>' + xntT(r[2]) + '</td><td><b>' + xntT(r[1] + r[2]) + '</b></td></tr>'; }).join('') +
+    '<tr class="tong"><td>Tổng</td><td>' + xntT(n.doi.reduce(function (s, r) { return s + r[1]; }, 0)) + '</td><td>' + xntT(n.doi.reduce(function (s, r) { return s + r[2]; }, 0)) + '</td><td>' + xntT(n.tong) + '</td></tr></tbody></table></div></div>' +
+    '<div class="the" style="padding:16px"><div class="xnt-tde">Chuỗi chứng từ hệ thống sẽ tự lập</div><ol class="xnt-buoc">' +
+    n.chungTu.map(function (c) { return '<li><b>' + thoat(c[0]) + '</b><span class="xnt-ma">' + thoat(c[1]) + '</span><span>' + thoat(c[2]) + '</span></li>'; }).join('') +
+    '</ol><div class="xnt-nguon" style="margin:8px 0 0">Bước xuất thành phẩm: Giấy đề nghị xuất kho (KHĐT) → Phiếu xuất kho (Nợ 6321 / Có 15513) → bảng kê lô theo xe.</div></div>';
+}
+$('pXntKho').addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-xnt-sub]');
+  if (b) { _xnt.sub = b.dataset.xntSub; veXnt(); }
+});
+$('pXntKho').addEventListener('input', function (ev) {
+  if (ev.target.id !== 'xntTimLo') return;
+  _xnt.loc = ev.target.value; var vt = ev.target.selectionStart; veXnt();
+  var o = $('xntTimLo'); o.focus(); o.setSelectionRange(vt, vt);
+});
 
 /* =====================================================================
    HỆ SỐ LƯƠNG (26/10/2026) — đơn giá theo kỳ (DIM_DON_GIA), tỷ lệ hưởng xếp loại (DIM_XEP_LOAI), biểu thuế (DIM_BAC_THUE).
