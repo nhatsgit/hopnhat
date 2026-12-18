@@ -3888,7 +3888,7 @@ function tabTrenMenu(t) { return !TAB_AN_MENU[t] && !tabAn(t); }
 function tabAn(t) {
   if (TAB_AN[t]) return true;
   if (t === 'banDoKho') return true;
-  if (t === 'xntKho') return !S.laAdmin;   // 18/12/2026: demo Xuất – Nhập – Tồn chỉ Admin   // 18/12/2026: bản đồ kho nằm trong trang Bản đồ (lọc Kho, chỉ Admin)
+  if (t === 'xntKho') return true;   // 18/12/2026: ẩn tab Xuất – Nhập – Tồn (demo) theo yêu cầu — muốn mở lại: return !S.laAdmin   // 18/12/2026: bản đồ kho nằm trong trang Bản đồ (lọc Kho, chỉ Admin)
   if (S.vaiTroHienThi === 'BAO_VE') return t !== 'anNinh2';   // 18/11/2026: Bảo vệ chỉ thấy tab An ninh
   if (t === 'sanLuong' && S.vaiTro) return !(coQuyen('sanLuong', 'XEM') || coQuyen('phieu', 'XEM'));   // tab Vườn cây = thẻ sản lượng + bảng phiếu
   if (t === 'phanQuyen' || t === 'taiKhoan' || t === 'phieuBase' || t === 'nguoiDung') return !S.laAdmin;
@@ -3973,7 +3973,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 452;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 453;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
