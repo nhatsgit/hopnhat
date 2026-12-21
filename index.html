@@ -1381,6 +1381,7 @@ tr[data-hs]{cursor:pointer}
 tr[data-hs]:hover > td{background:var(--leaf-soft)}
 .hs-ct{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start}
 .hs-tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 18px;font-size:14px}
+.sc-dong{cursor:pointer}.sc-dong:hover td{background:var(--bg-2,rgba(0,0,0,.04))}
 .hs-tt span{display:block;font-size:11.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em}
 .hs-muc{margin-top:20px}
 .hs-muc h4{margin:0 0 8px;font-size:14px;display:flex;gap:8px;align-items:center}
@@ -3973,7 +3974,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 454;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 455;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -5405,7 +5406,7 @@ function veScada() {
   trang.forEach(function (x) {
     var k = scKhoaTrangThai(x);
     var lop = k === 'CHUA_GUI' ? 'canh' : (k === 'LOAI' ? 'nhan-mo' : 'canh');
-    h += '<tr><td>' + (x.maPhieuBase ? tdTheBase(x.maPhieuBase, 'tay', 'Phiếu Base #' + x.maPhieuBase, '#' + thoat(x.maPhieuBase)) : '<span class="nhan-mo">—</span>') + '</td>' +
+    h += '<tr class="sc-dong" data-sci="' + (tr + trang.indexOf(x)) + '" title="Bấm xem chi tiết phiếu"><td>' + (x.maPhieuBase ? tdTheBase(x.maPhieuBase, 'tay', 'Phiếu Base #' + x.maPhieuBase, '#' + thoat(x.maPhieuBase)) : '<span class="nhan-mo">—</span>') + '</td>' +
       '<td><b>' + thoat(x.ma) + '</b></td><td>' + thoat(x.gioCanTong || x.thoiGian) + '</td>' +
       '<td>' + thoat(TEN_CONG_TY_PC[x.congTy] || x.congTy) + '</td><td>' + thoat(x.nguonGoc) + '</td>' +
       '<td>' + thoat(x.bienSoXe) + '</td><td>' + thoat(x.taiXe) + '</td><td>' + thoat(x.latCao) + '</td><td>' + thoat(x.tenLo) + '</td>' +
@@ -5413,10 +5414,50 @@ function veScada() {
       '<td><span class="vi ' + lop + '">' + thoat(TEN_TT_SCADA[k] || k) + '</span></td></tr>';
   });
   $('bangScada').innerHTML = h + '</tbody>';
+  $('bangScada').onclick = function (ev) {   // 21/12: bấm dòng -> khung chi tiết (bấm link Base thì để link chạy)
+    if (ev.target.closest('a,button')) return;
+    var tr = ev.target.closest('tr[data-sci]'); if (!tr) return;
+    scMoChiTiet(ds[+tr.getAttribute('data-sci')]);
+  };
   var soTrang = Math.max(1, Math.ceil(ds.length / SC_MOI_TRANG));
   vePhanTrang('phanTrangScada', { trang: _scadaTrang, soTrang: soTrang }, ds.length, function (t) { _scadaTrang = t; veScada(); });
   $('ghiChuScada').textContent = d.cat ? 'Chỉ hiện ' + soVN(d.dong.length, 0) + '/' + soVN(d.tong, 0) + ' phiếu mới nhất — thu hẹp khoảng ngày để xem phần còn lại.' :
     'Dữ liệu SCADA nhà máy gửi sang; phiếu đã duyệt không liệt kê. Gửi duyệt qua nút "Gửi duyệt Base" phía trên.';
+}
+
+/** 21/12/2026: khung chi tiết 1 phiếu cân SCADA (bấm dòng bảng chưa duyệt, hoặc bấm thông báo "Phiếu cân mới"). */
+var TEN_TT_PC_CT = { '': 'Chưa gửi duyệt', CHUA_GUI: 'Chưa gửi duyệt', DANG_DUYET: 'Đang duyệt (Base)', DA_DUYET: 'Đã duyệt', SUA_SAU_DUYET: 'Sửa sau duyệt', LOAI: 'Đã loại khỏi phiếu' };
+function scMoChiTiet(x) {
+  if (!x) return;
+  var o = function (nhan, v) { return (v === null || v === undefined || v === '') ? '' : '<div><span>' + nhan + '</span>' + v + '</div>'; };
+  var kg = function (v) { return (v === null || v === undefined || v === '') ? '' : soVN(v, v % 1 ? 2 : 0) + ' kg'; };
+  var t = function (v) { return v ? thoat(v) : ''; };
+  var tt = x.trangThai || '', mau = tt === 'DA_DUYET' ? 'dung' : 'canh';
+  var h = '<p style="margin:0 0 12px"><span class="vi ' + mau + '">' + thoat(TEN_TT_PC_CT[tt] || tt) + '</span>' +
+    (x.maPhieuBase ? ' &nbsp;<a href="' + tdLinkBase(x.maPhieuBase) + '" target="_blank" rel="noopener">Phiếu Base #' + thoat(x.maPhieuBase) + ' ↗</a>' : '') + '</p>' +
+    '<h3 class="tieude-muc" style="margin:0 0 8px">Thông tin cân</h3><div class="hs-tt">' +
+    o('Số phiếu', '<b>' + t(x.ma) + '</b>') + o('Công ty', t(TEN_CONG_TY_PC[x.congTy] || x.congTy)) + o('Ngày', x.ngay ? ngayVN(x.ngay) : '') +
+    o('Giờ cân tổng', t(x.gioCanTong || x.thoiGian)) + o('Giờ cân bì', t(x.gioCanBi)) + o('Biển số xe', t(x.bienSoXe)) + o('Tài xế', t(x.taiXe)) +
+    o('Cân tổng', kg(x.canTong)) + o('Cân bì', kg(x.canBi)) + o('Khối lượng mủ', x.khoiLuongMu === null || x.khoiLuongMu === undefined ? '' : '<b>' + kg(x.khoiLuongMu) + '</b>') +
+    o('Chủng loại', t(x.chungLoai)) + o('Loại phiếu', t(x.loaiPhieu)) + o('Kho', t(x.kho)) + '</div>' +
+    '<h3 class="tieude-muc" style="margin:16px 0 8px">Nguồn mủ</h3><div class="hs-tt">' +
+    o('Nguồn gốc', t(x.nguonGoc)) + o('Lát cạo / zone', t(x.latCao)) + o('Tên lô', t(x.tenLo)) + o('Số phiếu nội trạm', t(x.soPhieuNt)) + '</div>';
+  var duyet = o('Lát cạo (duyệt)', t(x.latCaoDuyet)) + o('Tên lô (duyệt)', t(x.tenLoDuyet)) + o('Số phiếu NT (duyệt)', t(x.soPhieuNtDuyet)) +
+    o('Ngày mủ', x.ngayMu ? t(x.ngayMu) : '') + o('Người duyệt', t(x.nguoiDuyet)) + o('Ghi chú duyệt', t(x.ghiChuDuyet));
+  if (duyet) h += '<h3 class="tieude-muc" style="margin:16px 0 8px">Phần duyệt trên Base</h3><div class="hs-tt">' + duyet + '</div>';
+  var gui = o('Số lần SCADA gửi', x.soLanGui ? soVN(x.soLanGui, 0) : '') + o('Nhận lần cuối', t(x.nhanCuoi));
+  if (gui) h += '<h3 class="tieude-muc" style="margin:16px 0 8px">Nhận từ SCADA</h3><div class="hs-tt">' + gui + '</div>';
+  hsMo('Phiếu cân ' + (x.ma || ''), h);
+}
+/** Bấm thông báo phiếu cân mới (?pc=số&ct=công ty&ngay=): tải đúng phiếu rồi mở chi tiết. */
+function scMoTheoMa(ma, ct, ngay) {
+  if (!ma) return;
+  hsMo('Phiếu cân ' + ma, '<div class="rong">Đang tải phiếu cân…</div>');
+  goiAPI('danhSachScada', { vaiTro: S.vaiTro, maDonVi: S.maDonVi, tuNgay: ngay || '', denNgay: ngay || '', congTy: ct || '', ma: ma }, 60000).then(function (d) {
+    var x = (d.dong || [])[0];
+    if (x) scMoChiTiet(x);
+    else hsMo('Phiếu cân ' + ma, '<div class="rong">Không tìm thấy phiếu cân số ' + thoat(ma) + (ngay ? ' ngày ' + ngayVN(ngay) : '') + '.</div>');
+  }).catch(function (e) { hsMo('Phiếu cân ' + ma, '<div class="bao-loi">' + thoat(e.message) + '</div>'); });
 }
 
 function xuatScada() {
@@ -14824,6 +14865,12 @@ function apThamSoURL() {
       else if (moTab === 'chamCong') moNgayToCC({ ngay: moNgay, to: moTo });
     }, 900);
   }
+  // 21/12: thông báo phiếu cân mới (?pc=số&ct=công ty): mở luôn khung chi tiết phiếu
+  if (q.pc) {
+    var pcMa = q.pc, pcCt = q.ct, pcNgay = q.ngay;
+    delete q.pc; delete q.ct;
+    setTimeout(function () { scMoTheoMa(pcMa, pcCt, pcNgay); }, 700);
+  }
   // Link truy xuất (?tx={...} — nút "Chép link" của cửa sổ truy xuất): mở luôn chuỗi truy xuất
   if (q.tx) {
     var moTx = null;
@@ -16288,6 +16335,8 @@ function tbMo(x) {
   s.split('&').forEach(function (c) { var kv = c.split('='); if (kv[0]) { try { q[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || '').replace(/\+/g, ' ')); } catch (e) { /* bỏ */ } } });
   if (q.nhanh === 'chamCong') { moNhanh(moChamCongCaTo, $('nnChamCong')); return; }
   if (q.suKien) { camMoSuKien(q.suKien); return; }   // thông báo camera: hiện popup sự kiện ngay trên trang đang mở
+  // Phiếu cân mới: thông báo cũ chưa có ?pc= thì lấy số phiếu / công ty từ tiêu đề "Phiếu cân mới · CRCK2 · số 123"
+  if (!q.pc && x.loai === 'PC_MOI') { var mt = /·\s*(\S+)\s*·\s*số\s+(\S+)/.exec(String(x.tieuDe || '')); if (mt) { q.pc = mt[2]; q.ct = mt[1]; } }
   // Chuyển tab TRƯỚC (mỗi tab tự khôi phục bộ lọc đã nhớ), rồi mới áp tổ / ngày của thông báo và tải lại
   if (q.tab && !tabAn(tabCu(q.tab)) && tabCu(q.tab) !== S.tab) chuyenTab(tabCu(q.tab));
   S.thamSoURL = q;
