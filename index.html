@@ -3898,6 +3898,7 @@ var TAB_AN_MENU = { tqAnNinh: 1, hoSo: 1, cuTru: 1, danhGia: 1, anNinh: 1, khach
 function tabTrenMenu(t) { return !TAB_AN_MENU[t] && !tabAn(t); }
 function tabAn(t) {
   if (TAB_AN[t]) return true;
+  if (t === 'anNinhGL') return true;   // 24/12/2026: tạm ẩn Bàn trực (giả lập), nhóm còn 1 trang nên bấm là vào thẳng An ninh; mở lại: xoá dòng này
   if (t === 'banDoKho') return true;
   if (t === 'xntKho') return true;   // 18/12/2026: ẩn tab Xuất – Nhập – Tồn (demo) theo yêu cầu — muốn mở lại: return !S.laAdmin   // 18/12/2026: bản đồ kho nằm trong trang Bản đồ (lọc Kho, chỉ Admin)
   if (S.vaiTroHienThi === 'BAO_VE') return t !== 'anNinh2';   // 18/11/2026: Bảo vệ chỉ thấy tab An ninh
@@ -3984,7 +3985,7 @@ function taiPhienBan() {
 
 /** Phiên bản hiện ở chân thanh bên (chỉ Admin thấy): v<FE>.<BE>.<AS>. FE = số commit repo giao diện (crck2-dashboard) SAU commit này,
  *  BE = số commit repo backend (crck2-api), AS = số bản triển khai Apps Script (@N của clasp deploy). Tăng khi commit / triển khai tương ứng. */
-var PHIEN_BAN_FE = 458;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
+var PHIEN_BAN_FE = 460;   // hook pre-commit của repo tự ghi lại số này mỗi lần commit
 var CO_SO_NHAT = false;
 /* Ô NHẬP số nhát (thêm 1 người, cả tổ, sửa dòng, file Excel mẫu) mở lại từ 12/10/2026, độc lập với CO_SO_NHAT (chỉ số NSBQ kg/nhát, cột / thẻ thống kê).
    Các ô nhập dùng class "nhap-nhat" (không bị .an-nhat ẩn). Đặt false để ẩn lại các ô nhập (file Excel mẫu vẫn giữ cột). */
@@ -15433,7 +15434,7 @@ function vaoApp(d, vtChon) {
     var qTab = (S.thamSoURL || {}).tab, tabURL = qTab && !tabAn(tabCu(qTab)) ? tabCu(qTab) : '';
     if (!coURL) khoiPhucChoDangXem();
     if (tabURL) S.tab = tabURL;
-    else if (TAB_AN_MENU[S.tab] && !tabAn('anNinh2')) { S.tab = 'anNinh2'; S.nhom = 'anNinhCuTru'; }   // lần trước đang ở trang đã rời khỏi menu
+    else if ((TAB_AN_MENU[S.tab] || S.tab === 'anNinhGL') && !tabAn('anNinh2')) { S.tab = 'anNinh2'; S.nhom = 'anNinhCuTru'; }   // lần trước đang ở trang đã rời khỏi menu
     // Trang chủ = Bàn làm việc: mở app lần đầu trong phiên (không phải F5 / đổi vai trò) thì vào thẳng đây
     var daVao = false;
     try { daVao = sessionStorage.getItem('crck2_da_vao') === '1'; sessionStorage.setItem('crck2_da_vao', '1'); } catch (eSs) { /* chặn bộ nhớ: coi như mở mới */ }
