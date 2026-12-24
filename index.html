@@ -255,6 +255,10 @@ body.ck .wrap td{border-bottom-color:var(--vach)}
 body.ck .wrap tbody tr:hover{background:var(--row-hover)}
 /* Đầu trang chuẩn của từng trang */
 #gdDau.ck-ph{margin-bottom:16px}
+/* Văn thư & Lưu trữ: khung nhúng cao hết màn hình, trang bên trong tự cuộn */
+#ifVanThu{display:block;width:100%;height:calc(100dvh - 130px);min-height:420px;border:0;background:transparent}
+.vtlt-dau{text-align:right;font-size:12.5px;margin-bottom:4px}
+.vtlt-bao{padding:16px;border-radius:12px;background:var(--clay-soft);color:var(--clay)}
 #gdDau #gatTrangThai{margin-left:auto;flex-wrap:nowrap;gap:4px}
 #gdDau #gatTrangThai .chip{white-space:nowrap}
 @media (max-width:640px){#gdDau #gatTrangThai{margin-left:0;width:100%}#gdDau #gatTrangThai .chip{flex:1;text-align:center}}
@@ -2512,6 +2516,11 @@ tr[data-hs]:hover > td{background:var(--leaf-soft)}
     <section id="pAnNinhGL" style="display:none">
       <iframe id="ifAnNinhGL" title="Bàn trực An ninh (giả lập)" style="display:block;width:100%;height:max(760px,calc(100vh - 150px));border:1px solid var(--vien, #d8ded4);border-radius:12px;background:transparent"></iframe>
     </section>
+    <section id="pVanThu" style="display:none">
+      <div class="vtlt-dau"><a href="https://nhatsgit.github.io/document_search_fe/vanthu.html" target="_blank" rel="noopener">Mở trong tab mới ↗</a></div>
+      <div id="vtltBao" class="vtlt-bao" style="display:none">Chưa mở được Văn thư &amp; Lưu trữ. Kiểm tra kết nối mạng rồi thử lại. <button class="btn nho" type="button" id="vtltThuLai">Thử lại</button></div>
+      <iframe id="ifVanThu" title="Văn thư và Lưu trữ" allow="fullscreen; clipboard-write"></iframe>
+    </section>
     <section id="pBaoCaoAn" style="display:none">
       <div class="hs-dau-trang">
         <div><div class="hs-eyebrow">Thông tin điều hành</div><h1>Báo cáo &amp; thống kê</h1><p>Một nguồn số liệu, từ hồ sơ đến vận hành đơn vị.</p></div>
@@ -3447,14 +3456,14 @@ veNutTheme();
 var GD_MOI = /[?&]gd=moi\b/.test(location.search) ? (ghiLS('crck2_gd', 'moi'), true)
   : /[?&]gd=cu\b/.test(location.search) ? (ghiLS('crck2_gd', 'cu'), false) : docLS('crck2_gd') !== 'cu';
 var _gd = { menu: [] };
-var GD_HINH_NHOM = { banLamViec: 'viec', tongQuan: 'tq', banDo: 'bando', sanLuong: 'cay', kho: 'kho', nhanSu: 'nguoi', anNinhCuTru: 'khien', baoCao: 'baoCao', quanTri: 'khoa' };
+var GD_HINH_NHOM = { banLamViec: 'viec', tongQuan: 'tq', banDo: 'bando', sanLuong: 'cay', kho: 'kho', nhanSu: 'nguoi', anNinhCuTru: 'khien', vanThu: 'thu', baoCao: 'baoCao', quanTri: 'khoa' };
 // Biểu tượng từng trang trong menu trái (nét 24x24 cùng kiểu bộ giao diện; định nghĩa trong CRCK_CAU_HINH.hinh)
 var GD_HINH_TAB = {
   banLamViec: 'viec', baoCaoTD: 'toaNha', xntKho: 'kho', banDoLo: 'bando', banDoKho: 'bando',
   tongQuan: 'tq', sanLuong: 'cay', tramCan: 'can', drc: 'giot', slTheoCn: 'nguoiSo', giaoKhoan: 'giao', nangSuatVuon: 'tang',
   tqNhanSu: 'tq', nhanSu: 'nguoiNhom', chamCong: 'lichCheck', xepHang: 'cup', xepLoai: 'sao', khoMieng: 'nang', luong: 'tien', heSoLuong: 'heSo',
   tqAnNinh: 'tq', hoSo: 'hoSo', cuTru: 'nha', danhGia: 'danhGia', anNinh: 'qr', anNinh2: 'khien', anNinhGL: 'manHinh', khach: 'khach', theId: 'the', baoCaoAn: 'baoCao',
-  baoCao: 'baoCao', phanQuyen: 'khoa', taiKhoan: 'tk', nguoiDung: 'thietBi', phieuBase: 'phieu'
+  vanThu: 'thu', baoCao: 'baoCao', phanQuyen: 'khoa', taiKhoan: 'tk', nguoiDung: 'thietBi', phieuBase: 'phieu'
 };
 function batGdMoi() {
   var dau = document.head;
@@ -3630,6 +3639,7 @@ var GD_MO_TA = {
   theId: 'Xem trước, in thẻ ID có mã QR', baoCaoAn: 'Báo cáo, thống kê an ninh và cư trú',
   anNinhGL: 'Giả lập camera, relay cổng, cảnh báo và ứng cứu (dữ liệu mẫu)',
   anNinh2: 'Tổng quan, quy trình, báo cáo và lịch ra vào cổng',
+  vanThu: 'Văn thư đến, đi, tìm hồ sơ số hóa, lịch làm việc',
   baoCao: 'Báo cáo tổng hợp, xuất file', phanQuyen: 'Quyền xem, thêm, sửa, xoá theo vai trò', taiKhoan: 'Tài khoản đăng nhập, đăng nhập Google',
   nguoiDung: 'Thiết bị, lần đăng nhập và thao tác của người dùng', phieuBase: 'Phiếu Base đang chờ duyệt'
 };
@@ -3638,7 +3648,7 @@ function gdDauTrang() {
   var w = document.querySelector('.noi-dung-chinh .wrap'), d = $('gdDau');
   if (!w || !window.CRCK) return;
   if (!d) { d = document.createElement('div'); d.id = 'gdDau'; d.className = 'ck-ph'; w.insertBefore(d, w.firstChild); }
-  if (S.tab === 'banLamViec') { d.style.display = 'none'; return; }
+  if (S.tab === 'banLamViec' || S.tab === 'vanThu') { d.style.display = 'none'; return; }   // vanThu: trang nhúng có đầu trang riêng
   d.style.display = '';
   var nh = timNhom(S.nhom), ten = TEN_TAB[S.tab] || '';
   var gat = $('gatTrangThai');   // gạt Chưa duyệt / Đã duyệt / Tất cả: thanh bên cũ bị ẩn ở giao diện mới -> đặt bên phải đầu trang
@@ -3892,7 +3902,7 @@ function tabAn(t) {
   if (t === 'xntKho') return true;   // 18/12/2026: ẩn tab Xuất – Nhập – Tồn (demo) theo yêu cầu — muốn mở lại: return !S.laAdmin   // 18/12/2026: bản đồ kho nằm trong trang Bản đồ (lọc Kho, chỉ Admin)
   if (S.vaiTroHienThi === 'BAO_VE') return t !== 'anNinh2';   // 18/11/2026: Bảo vệ chỉ thấy tab An ninh
   if (t === 'sanLuong' && S.vaiTro) return !(coQuyen('sanLuong', 'XEM') || coQuyen('phieu', 'XEM'));   // tab Vườn cây = thẻ sản lượng + bảng phiếu
-  if (t === 'phanQuyen' || t === 'taiKhoan' || t === 'phieuBase' || t === 'nguoiDung') return !S.laAdmin;
+  if (t === 'phanQuyen' || t === 'taiKhoan' || t === 'phieuBase' || t === 'nguoiDung' || t === 'vanThu') return !S.laAdmin;
   if (!S.vaiTro) return false;
   return !coQuyen(pqChucNangCuaTab(t === 'anNinhGL' || t === 'anNinh2' ? 'anNinh' : t), 'XEM');   // Bàn trực giả lập: ai xem được Cổng & kiểm soát thì xem được
 }
@@ -14082,7 +14092,7 @@ var LOC_THEO_TAB = {
   baoCaoTD: [],         // bộ lọc riêng (kỳ ngày/tuần/tháng)
   banLamViec: [],       // trang chủ việc cần làm, không lọc
   heSoLuong: [],        // ô chọn kỳ riêng
-  hoSo: [], cuTru: [], danhGia: [], anNinh: [], khach: [], tqAnNinh: [], theId: [], baoCaoAn: [], anNinhGL: [], anNinh2: []   // an ninh & cư trú: bộ lọc riêng trong trang
+  hoSo: [], cuTru: [], danhGia: [], anNinh: [], khach: [], tqAnNinh: [], theId: [], baoCaoAn: [], anNinhGL: [], anNinh2: [], vanThu: []   // an ninh & cư trú: bộ lọc riêng trong trang
 };
 
 // Trạng thái không còn là 1 ô trong khung lọc — đã chuyển thành nút gạt
@@ -14427,6 +14437,7 @@ var NHOM_TAB = [
   // Nhân sự = nhân sự + chấm công + lương (đã gộp nhóm Lương cũ)
   { id: 'nhanSu', ten: 'Lao động tiền lương', tabs: ['tqNhanSu', 'nhanSu', 'chamCong', 'xepHang', 'xepLoai', 'khoMieng', 'slTheoCn', 'luong', 'heSoLuong'] },
   { id: 'anNinhCuTru', ten: 'An ninh & cư trú', tabs: ['tqAnNinh', 'anNinh2', 'hoSo', 'cuTru', 'danhGia', 'anNinh', 'anNinhGL', 'khach', 'theId', 'baoCaoAn'] },   // 31/10/2026: gộp phân hệ CN Workforce
+  { id: 'vanThu', ten: 'Văn thư & Lưu trữ', tabs: ['vanThu'] },   // trang document_search_fe nhúng qua iframe, chỉ Admin (tabAn)
   { id: 'baoCao', ten: 'Báo cáo', tabs: ['baoCao'] },
   { id: 'quanTri', ten: 'Quản trị', tabs: ['phanQuyen', 'taiKhoan', 'nguoiDung', 'phieuBase'] }   // chỉ Admin (tabAn)
 ];
@@ -14437,12 +14448,13 @@ var TEN_TAB = {
   khoMieng: 'Khô miệng cạo', xepLoai: 'Xếp loại', luong: 'Lương', baoCao: 'Xuất biểu mẫu', nangSuatVuon: 'Năng suất vườn cây',
   phanQuyen: 'Phân quyền', taiKhoan: 'Tài khoản', phieuBase: 'Phiếu Base', banDoLo: 'Bản đồ', banDoKho: 'Bản đồ kho', baoCaoTD: 'Báo cáo Tập đoàn',
   nguoiDung: 'Người dùng', banLamViec: 'Bàn làm việc', heSoLuong: 'Hệ số lương', xntKho: 'Xuất – Nhập – Tồn',
-  hoSo: 'Hồ sơ & thẻ', cuTru: 'Cư trú & phòng ở', danhGia: 'Đánh giá & kỷ luật', anNinh: 'Cổng & kiểm soát', khach: 'Khách & nhà thầu', tqAnNinh: 'Tổng quan công ty', theId: 'Thẻ ID & QR', baoCaoAn: 'Báo cáo & thống kê', anNinhGL: 'Bàn trực (giả lập)', anNinh2: 'An ninh & cư trú'
+  hoSo: 'Hồ sơ & thẻ', cuTru: 'Cư trú & phòng ở', danhGia: 'Đánh giá & kỷ luật', anNinh: 'Cổng & kiểm soát', khach: 'Khách & nhà thầu', tqAnNinh: 'Tổng quan công ty', theId: 'Thẻ ID & QR', baoCaoAn: 'Báo cáo & thống kê', anNinhGL: 'Bàn trực (giả lập)', anNinh2: 'An ninh & cư trú', vanThu: 'Văn thư & Lưu trữ'
 };
 /** 1 icon (SVG nét, currentColor) đại diện mỗi nhóm — vẽ tay, khỏi phụ thuộc thư viện ngoài. */
 var ICON_NHOM = {
   banLamViec: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="14" rx="2"/><path d="M6.5 8l1.5 1.5 3-3M6.5 13.5h7"/></svg>',
   tongQuan: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="6" height="6" rx="1"/><rect x="11.5" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="11.5" width="6" height="6" rx="1"/><rect x="11.5" y="11.5" width="6" height="6" rx="1"/></svg>',
+  vanThu: _svgNet('<rect x="2.5" y="4.5" width="15" height="11" rx="1.5"/><path d="m3 6 7 5 7-5"/>'),
   kho: _svgNet('<path d="M2.5 17V8l7.5-4.5L17.5 8v9"/><path d="M6 17v-6h8v6M6 14h8"/>'),
   banDo: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 5 7.5 3l5 2 5-2v12l-5 2-5-2-5 2z"/><path d="M7.5 3v12M12.5 5v12"/></svg>',
   sanLuong: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="17" x2="4" y2="10"/><line x1="10" y1="17" x2="10" y2="5"/><line x1="16" y1="17" x2="16" y2="12"/></svg>',
@@ -14656,7 +14668,7 @@ function chuyenTab(ten, nhomMoi) {
   $('pXntKho').style.display = (ten === 'xntKho') ? '' : 'none';
   an2DiChuyen(ten);
   if (ten === 'cuTru') bdTraCt();   // bản đồ phòng đang mượn sang trang Bản đồ thì trả về
-  ['tqAnNinh', 'hoSo', 'cuTru', 'danhGia', 'anNinh', 'anNinh2', 'anNinhGL', 'khach', 'theId', 'baoCaoAn'].forEach(function (t) { $('p' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (ten === t) ? '' : 'none'; });
+  ['tqAnNinh', 'hoSo', 'cuTru', 'danhGia', 'anNinh', 'anNinh2', 'anNinhGL', 'khach', 'theId', 'baoCaoAn', 'vanThu'].forEach(function (t) { $('p' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (ten === t) ? '' : 'none'; });
   if (ten !== 'anNinh' && !(ten === 'anNinh2' && _an2.sub === 'qt')) anTatCam();
   if (ten !== 'banLamViec') dongKhungBlv();
   if (ten === 'banDoLo' && _bdMap) setTimeout(function () { _bdMap.invalidateSize(); }, 50);
@@ -17482,6 +17494,40 @@ function capNhatTayNamLs() {
    ===================================================================== */
 var HS_TAB = { anNinh2: function () { an2Mo(); }, hoSo: function () { taiHoSo(); }, cuTru: function () { taiCuTru(); }, danhGia: function () { taiDanhGia(); }, anNinh: function () { taiAnNinh(); }, khach: function () { taiKhach(); }, tqAnNinh: function () { taiTqAn(); }, theId: function () { taiTheId(); }, baoCaoAn: function () { taiBcAn(); },
   anNinhGL: function () { var f = $('ifAnNinhGL'); if (f && !f.getAttribute('src')) f.setAttribute('src', 'an-ninh-gia-lap.html?v=' + PHIEN_BAN_FE); } };
+/* Văn thư & Lưu trữ: nhúng trang document_search_fe (cùng nguồn nhatsgit.github.io). Tải khi mở lần đầu, rời tab rồi quay lại không tải lại. */
+var VT_LT = '/document_search_fe/vanthu.html?nhung=1';
+if (location.hostname !== 'nhatsgit.github.io' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) VT_LT = 'https://nhatsgit.github.io' + VT_LT;
+HS_TAB.vanThu = function () {
+  if (tabAn('vanThu')) return;   // vai trò không được xem thì không tải ngầm
+  var f = $('ifVanThu');
+  if (f.getAttribute('src')) { vtltCao(); return; }
+  var bao = function (loi) { $('vtltBao').style.display = loi ? '' : 'none'; f.style.display = loi ? 'none' : 'block'; if (loi) f.removeAttribute('src'); };
+  var mau = function () { ghiLS('tclt_theme', dangToiThuc() ? 'dark' : 'light'); };   // trang nhúng đọc khoá này và tự đổi theo
+  mau();
+  if (!f._gan) {
+    f._gan = true;
+    new MutationObserver(mau).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    f.addEventListener('load', function () {
+      if (!f.getAttribute('src')) return;
+      var co = true;
+      try { co = !!f.contentDocument.getElementById('man'); } catch (e) { co = location.hostname !== 'nhatsgit.github.io'; }   // khác nguồn thì không xem được bên trong
+      bao(!co);
+    });
+    $('vtltThuLai').onclick = function () { HS_TAB.vanThu(); };
+  }
+  bao(false);
+  f.setAttribute('src', VT_LT);
+  vtltCao();
+};
+/** Khung cao đúng phần màn hình còn lại (tính cả dải thông báo phía trên và lề dưới) để chỉ trang bên trong cuộn. */
+function vtltCao() {
+  var f = $('ifVanThu'); if (S.tab !== 'vanThu' || f.style.display === 'none') return;
+  f.style.marginBottom = '0';
+  var r = f.getBoundingClientRect(), duoi = document.querySelector('.noi-dung-chinh').getBoundingClientRect().bottom - r.bottom;
+  f.style.height = Math.max(420, Math.floor(window.innerHeight - r.top - window.scrollY - 10)) + 'px';
+  f.style.marginBottom = -Math.max(0, Math.round(duoi) - 10) + 'px';   // ăn vào lề dưới của trang, để trang ngoài không cuộn
+}
+window.addEventListener('resize', vtltCao);
 var _hs = { q: {}, ds: null, trang: 1, anh: {}, choAnh: [], dangTaiAnh: 0, ct: null, cuTru: null, dg: null, an: null, quanHe: [], ttKl: {},
             cheDo: 'cong', cam: null, maCuoi: '', lucMaCuoi: 0, kqTra: null };
 var HS_TT_NS = { DANG_LAM_VIEC: 'Đang làm', CHO_XAC_NHAN: 'Chờ xác nhận', DA_NGHI_VIEC: 'Đã nghỉ việc', DA_NGHI_HUU: 'Đã nghỉ hưu',

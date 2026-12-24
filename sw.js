@@ -20,7 +20,7 @@ self.addEventListener('install', (ev) => {
 });
 
 self.addEventListener('activate', (ev) => {
-  ev.waitUntil(caches.keys().then((ds) => Promise.all(ds.filter((k) => k !== PHIEN_BAN).map((k) => caches.delete(k))))
+  ev.waitUntil(caches.keys().then((ds) => Promise.all(ds.filter((k) => /^crck2-v/.test(k) && k !== PHIEN_BAN).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (ev) => {
     ev.respondWith(fetch(req).then((res) => {
       if (res.ok) { const sao = res.clone(); caches.open(PHIEN_BAN).then((c) => c.put('./index.html', sao)); }
       return res;
-    }).catch(() => caches.match('./index.html').then((r) => r || caches.match('./'))));
+    }).catch(() => caches.open(PHIEN_BAN).then((c) => c.match('./index.html').then((r) => r || c.match('./')))));
     return;
   }
 
